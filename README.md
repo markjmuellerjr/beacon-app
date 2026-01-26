@@ -8,6 +8,9 @@ Anonymous, public-by-default incident reporting with on-device encryption.
 - `backend/` Express + Postgres API
 - `backend/migrations/` SQL migrations for Beacon tables
 - `DESIGN_SYSTEM.md` Engineering design system for Beacon UI
+- `SECURITY.md` / `PRIVACY.md` Security and privacy documentation
+- `docs/security-checklist.md` Security checklist with evidence
+- `docs/security-review/` Security review package (data flow, retention, IR)
 
 ## Mobile app
 
@@ -41,6 +44,7 @@ Endpoints:
 DATABASE_URL=postgres://...
 PORT=4000
 STORAGE_UPLOAD_BASE=https://storage.example/upload
+SESSION_SECRET=change-me
 ```
 
 ## Development

@@ -4,6 +4,8 @@ import { SubmissionRecord } from "../../types/report";
 
 const DEVICE_ID_KEY = "beacon-device-id";
 const SUBMISSIONS_KEY = "beacon-submissions";
+const SESSION_TOKEN_KEY = "beacon-session-token";
+const SESSION_ISSUED_AT_KEY = "beacon-session-issued-at";
 
 function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes)
@@ -41,4 +43,30 @@ export async function upsertSubmission(record: SubmissionRecord) {
   next.unshift(record);
   await saveSubmissions(next);
   return next;
+}
+
+export async function getSessionToken() {
+  return SecureStore.getItemAsync(SESSION_TOKEN_KEY);
+}
+
+export async function setSessionToken(token: string) {
+  await SecureStore.setItemAsync(SESSION_TOKEN_KEY, token);
+  await SecureStore.setItemAsync(SESSION_ISSUED_AT_KEY, new Date().toISOString());
+}
+
+export async function clearSessionToken() {
+  await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(SESSION_ISSUED_AT_KEY);
+}
+
+export async function getSessionIssuedAt() {
+  return SecureStore.getItemAsync(SESSION_ISSUED_AT_KEY);
+}
+
+export function isSessionStale(issuedAtIso: string | null, maxDays = 30) {
+  if (!issuedAtIso) return true;
+  const issuedAt = new Date(issuedAtIso).getTime();
+  if (Number.isNaN(issuedAt)) return true;
+  const maxAgeMs = maxDays * 24 * 60 * 60 * 1000;
+  return Date.now() - issuedAt > maxAgeMs;
 }
