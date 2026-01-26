@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { fetchIncidents } from "../api/client";
 import { semantic, spacing, typography, radii } from "../theme/tokens";
+import * as Location from "expo-location";
 
 type Props = NativeStackScreenProps<RootStackParamList, "MapFeed">;
 
@@ -18,20 +19,55 @@ type PublicIncident = {
   cell_id: string;
 };
 
-export default function MapFeedScreen({ navigation }: Props) {
+export default function MapFeedScreen({ navigation, route }: Props) {
   const [incidents, setIncidents] = useState<PublicIncident[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const sortByDistance = route.params?.sortBy === "distance";
 
   useEffect(() => {
+    let isMounted = true;
     (async () => {
       try {
         const data = await fetchIncidents({ limit: 100 });
-        setIncidents(data.incidents ?? []);
+        let list = data.incidents ?? [];
+
+        if (sortByDistance) {
+          const { status } = await Location.requestForegroundPermissionsAsync();
+          if (status === "granted") {
+            const current = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+            list = [...list].sort((a, b) => {
+              const distA = distanceMeters(
+                current.coords.latitude,
+                current.coords.longitude,
+                a.public_lat,
+                a.public_lng
+              );
+              const distB = distanceMeters(
+                current.coords.latitude,
+                current.coords.longitude,
+                b.public_lat,
+                b.public_lng
+              );
+              return distA - distB;
+            });
+          }
+        }
+
+        if (isMounted) {
+          setIncidents(list);
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load.");
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : "Failed to load.");
+        }
       }
     })();
-  }, []);
+    return () => {
+      isMounted = false;
+    };
+  }, [sortByDistance]);
 
   const first = incidents[0];
 
@@ -89,6 +125,26 @@ export default function MapFeedScreen({ navigation }: Props) {
       </View>
     </View>
   );
+}
+
+function distanceMeters(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+) {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
 }
 
 const styles = StyleSheet.create({

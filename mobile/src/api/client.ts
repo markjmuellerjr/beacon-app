@@ -116,3 +116,27 @@ export async function uploadToSignedUrl(
     throw new Error(`Upload failed: ${response.status}`);
   }
 }
+
+export async function sendBeaconAlert(
+  payload: {
+    radiusMiles: number;
+    intersection: string;
+    latitude: number;
+    longitude: number;
+    createdAt: string;
+  },
+  deviceId: string
+) {
+  const response = await fetch(`${apiBaseUrl}/alerts`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Device-Id": deviceId,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to send beacon: ${response.status}`);
+  }
+  return response.json();
+}

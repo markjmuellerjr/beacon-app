@@ -4,7 +4,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ReportDraftProvider } from "./src/context/ReportDraftContext";
 import { RootStackParamList } from "./src/types/navigation";
-import HomeScreen from "./src/screens/HomeScreen";
+import HomeMapScreen from "./src/screens/HomeMapScreen";
 import ReportCaptureScreen from "./src/screens/ReportCaptureScreen";
 import ReportDetailsScreen from "./src/screens/ReportDetailsScreen";
 import ReportLocationScreen from "./src/screens/ReportLocationScreen";
@@ -20,7 +20,11 @@ export default function App() {
     <ReportDraftProvider>
       <NavigationContainer>
         <Stack.Navigator>
-          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen
+            name="Home"
+            component={HomeMapScreen}
+            options={{ headerShown: false }}
+          />
           <Stack.Screen name="ReportCapture" component={ReportCaptureScreen} />
           <Stack.Screen name="ReportDetails" component={ReportDetailsScreen} />
           <Stack.Screen name="ReportLocation" component={ReportLocationScreen} />

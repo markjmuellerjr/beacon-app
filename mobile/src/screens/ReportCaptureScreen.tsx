@@ -8,11 +8,13 @@ import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportCapture">;
 
-export default function ReportCaptureScreen({ navigation }: Props) {
+export default function ReportCaptureScreen({ navigation, route }: Props) {
   const cameraRef = useRef<Camera>(null);
   const { addMedia, clearMedia } = useReportDraft();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<"photo" | "video">("photo");
+  const [mode, setMode] = useState<"photo" | "video">(
+    route.params?.defaultMode ?? "photo"
+  );
   const [isRecording, setIsRecording] = useState(false);
 
   useEffect(() => {

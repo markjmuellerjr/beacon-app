@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { incidentsRouter } from "./routes/incidents.js";
+import { alertsRouter } from "./routes/alerts.js";
 import { rateLimiter } from "./lib/rateLimit.js";
 
 export function createApp() {
@@ -19,6 +20,7 @@ export function createApp() {
 
   app.use(rateLimiter);
   app.use("/incidents", incidentsRouter);
+  app.use("/alerts", alertsRouter);
 
   app.use(
     (

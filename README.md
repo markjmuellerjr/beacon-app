@@ -13,7 +13,7 @@ Anonymous, public-by-default incident reporting with on-device encryption.
 
 Core screens are implemented in `mobile/src/screens`:
 
-- Home
+- HomeMapScreen (map-first home)
 - ReportCapture
 - ReportDetails
 - ReportLocation
