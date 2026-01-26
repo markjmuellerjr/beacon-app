@@ -4,6 +4,8 @@ export type MediaItem = {
   uri: string;
   type: "photo" | "video";
   filename?: string;
+  mimeType?: string;
+  byteSize?: number;
 };
 
 export type ExactLocation = {

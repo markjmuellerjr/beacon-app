@@ -8,6 +8,11 @@ import { createIncident, completeIncident, uploadToSignedUrl } from "../api/clie
 import { createIncidentBundle, initSodium } from "../lib/crypto/crypto";
 import { getOrCreateDeviceId, upsertSubmission } from "../lib/storage/secureStore";
 import { semantic, spacing, typography, radii } from "../theme/tokens";
+import { coarsenLocation } from "../lib/location/coarseLocation";
+import {
+  sanitizeMediaItems,
+  SanitizedMediaItem,
+} from "../lib/media/sanitizeMedia";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportReviewSubmit">;
 
@@ -17,7 +22,7 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
-    if (!draft.coarseLocation || !draft.exactLocation) {
+    if (!draft.exactLocation) {
       setError("Missing location data.");
       return;
     }
@@ -30,23 +35,29 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
     setError(null);
 
     const createdAt = new Date().toISOString();
-    const mediaItems = draft.media.map((item, index) => ({
-      ...item,
-      name: item.filename ?? `${item.type}-${index}-${Date.now()}`,
-    }));
+    const coarseLocation =
+      draft.coarseLocation ??
+      coarsenLocation(draft.exactLocation.lat, draft.exactLocation.lng);
+    let sanitizedMedia: SanitizedMediaItem[] = [];
 
     let incidentId: string | null = null;
     try {
+      sanitizedMedia = await sanitizeMediaItems(draft.media);
       const deviceId = await getOrCreateDeviceId();
       const createResponse = await createIncident(
         {
           category: draft.category,
           summary: draft.summary,
-          publicLat: draft.coarseLocation.publicLat,
-          publicLng: draft.coarseLocation.publicLng,
-          cellId: draft.coarseLocation.cellId,
-          gridSizeM: draft.coarseLocation.gridSizeM,
-          media: mediaItems.map((item) => ({ name: item.name, type: item.type })),
+          publicLat: coarseLocation.publicLat,
+          publicLng: coarseLocation.publicLng,
+          cellId: coarseLocation.cellId,
+          gridSizeM: coarseLocation.gridSizeM,
+          media: sanitizedMedia.map((item) => ({
+            name: item.name,
+            type: item.type,
+            mimeType: item.mimeType,
+            byteSize: item.byteSize,
+          })),
         },
         deviceId
       );
@@ -58,9 +69,9 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
         status: "pending",
         category: draft.category,
         summary: draft.summary,
-        publicLat: draft.coarseLocation.publicLat,
-        publicLng: draft.coarseLocation.publicLng,
-        cellId: draft.coarseLocation.cellId,
+        publicLat: coarseLocation.publicLat,
+        publicLng: coarseLocation.publicLng,
+        cellId: coarseLocation.cellId,
       });
 
       const bundle = await createIncidentBundle({
@@ -71,7 +82,7 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
           exactLocation: draft.exactLocation,
           capturedAt: createdAt,
         },
-        media: mediaItems.map((item) => ({
+        media: sanitizedMedia.map((item) => ({
           uri: item.uri,
           name: item.name,
           type: item.type,
@@ -136,9 +147,9 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
         status: "uploaded",
         category: draft.category,
         summary: draft.summary,
-        publicLat: draft.coarseLocation.publicLat,
-        publicLng: draft.coarseLocation.publicLng,
-        cellId: draft.coarseLocation.cellId,
+        publicLat: coarseLocation.publicLat,
+        publicLng: coarseLocation.publicLng,
+        cellId: coarseLocation.cellId,
         incidentKeyB64: bundle.incidentKeyB64,
       });
 
@@ -154,12 +165,13 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
         status: "failed",
         category: draft.category,
         summary: draft.summary,
-        publicLat: draft.coarseLocation.publicLat,
-        publicLng: draft.coarseLocation.publicLng,
-        cellId: draft.coarseLocation.cellId,
+        publicLat: coarseLocation.publicLat,
+        publicLng: coarseLocation.publicLng,
+        cellId: coarseLocation.cellId,
         errorMessage: message,
       });
     } finally {
+      await Promise.all(sanitizedMedia.map((item) => item.cleanup()));
       setIsSubmitting(false);
     }
   };

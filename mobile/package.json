@@ -19,6 +19,7 @@
     "expo-constants": "latest",
     "expo-crypto": "latest",
     "expo-file-system": "latest",
+    "expo-image-manipulator": "latest",
     "expo-image-picker": "^17.0.10",
     "expo-location": "latest",
     "expo-secure-store": "latest",

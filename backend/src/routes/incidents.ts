@@ -2,8 +2,38 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db.js";
 import { computeAbuseScore } from "../lib/abuseScore.js";
+import { requireSession } from "../lib/requireSession.js";
 
 export const incidentsRouter = Router();
+
+const MAX_MEDIA_ITEMS = 4;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const SAFE_NAME = /^[a-zA-Z0-9._-]+$/;
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "video/mp4",
+  "video/quicktime",
+]);
+
+const mediaSchema = z
+  .object({
+    name: z.string().min(1).regex(SAFE_NAME),
+    type: z.enum(["photo", "video"]),
+    mimeType: z.string().min(1),
+    byteSize: z.number().int().positive(),
+  })
+  .refine((item) => ALLOWED_MIME_TYPES.has(item.mimeType), {
+    message: "Unsupported media type",
+  })
+  .refine(
+    (item) =>
+      item.type === "photo"
+        ? item.byteSize <= MAX_PHOTO_BYTES
+        : item.byteSize <= MAX_VIDEO_BYTES,
+    { message: "Media size exceeds limit" }
+  );
 
 const createIncidentSchema = z.object({
   category: z.string().min(1).max(120),
@@ -12,14 +42,8 @@ const createIncidentSchema = z.object({
   publicLng: z.number(),
   cellId: z.string().min(1),
   gridSizeM: z.number().int().min(100),
-  media: z
-    .array(
-      z.object({
-        name: z.string().min(1),
-        type: z.enum(["photo", "video"]),
-      })
-    )
-    .default([]),
+  honeypot: z.string().optional(),
+  media: z.array(mediaSchema).min(1).max(MAX_MEDIA_ITEMS),
 });
 
 const completeIncidentSchema = z.object({
@@ -29,7 +53,7 @@ const completeIncidentSchema = z.object({
   manifest: z.record(z.unknown()),
   media: z.array(
     z.object({
-      name: z.string().min(1),
+      name: z.string().min(1).regex(SAFE_NAME),
       type: z.string().min(1),
       objectKey: z.string().min(1),
       nonceB64: z.string().min(1),
@@ -53,6 +77,9 @@ function buildUploadTargets(
 ) {
   const storageBase =
     process.env.STORAGE_UPLOAD_BASE ?? "https://storage.example/upload";
+  if (process.env.NODE_ENV === "production" && !storageBase.startsWith("https://")) {
+    throw new Error("STORAGE_UPLOAD_BASE must be https in production.");
+  }
 
   const manifestKey = `incidents/${incidentId}/incident.json.enc`;
 
@@ -77,9 +104,13 @@ function buildUploadTargets(
   return targets;
 }
 
-incidentsRouter.post("/", async (req, res, next) => {
+incidentsRouter.post("/", requireSession, async (req, res, next) => {
   try {
     const parsed = createIncidentSchema.parse(req.body);
+    if (parsed.honeypot) {
+      res.status(202).json({ incidentId: "00000000-0000-0000-0000-000000000000", uploadTargets: [] });
+      return;
+    }
     const abuseScore = computeAbuseScore({
       summary: parsed.summary,
       mediaCount: parsed.media.length,
@@ -110,7 +141,7 @@ incidentsRouter.post("/", async (req, res, next) => {
   }
 });
 
-incidentsRouter.post("/:id/complete", async (req, res, next) => {
+incidentsRouter.post("/:id/complete", requireSession, async (req, res, next) => {
   try {
     const incidentId = req.params.id;
     const parsed = completeIncidentSchema.parse(req.body);
@@ -163,13 +194,15 @@ incidentsRouter.post("/:id/complete", async (req, res, next) => {
 
 incidentsRouter.get("/", async (req, res, next) => {
   try {
-    const {
-      id,
-      cellIds,
-      category,
-      since,
-      limit = "100",
-    } = req.query as Record<string, string | undefined>;
+    const querySchema = z.object({
+      id: z.string().optional(),
+      cellIds: z.string().optional(),
+      category: z.string().optional(),
+      since: z.string().optional(),
+      limit: z.string().optional(),
+    });
+    const parsedQuery = querySchema.parse(req.query);
+    const { id, cellIds, category, since, limit = "100" } = parsedQuery;
 
     const clauses: string[] = ["status = 'active'"];
     const params: Array<string | string[]> = [];
@@ -204,6 +237,10 @@ incidentsRouter.get("/", async (req, res, next) => {
     `;
 
     const result = await db.query(query, [...params, safeLimit]);
+    res.set(
+      "Cache-Control",
+      "public, max-age=30, stale-while-revalidate=60"
+    );
     res.json({ incidents: result.rows });
   } catch (err) {
     next(err);

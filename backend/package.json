@@ -15,6 +15,7 @@
     "express": "latest",
     "express-rate-limit": "latest",
     "helmet": "latest",
+    "jsonwebtoken": "latest",
     "morgan": "latest",
     "pg": "latest",
     "zod": "latest"
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/cors": "latest",
     "@types/express": "latest",
+    "@types/jsonwebtoken": "latest",
     "@types/morgan": "latest",
     "@types/node": "latest",
     "eslint": "latest",

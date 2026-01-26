@@ -19,6 +19,7 @@ import { useReportDraft } from "../context/ReportDraftContext";
 import { darkMapStyle } from "../theme/mapStyles";
 import { getOrCreateDeviceId } from "../lib/storage/secureStore";
 import { sendBeaconAlert } from "../api/client";
+import { coarsenLocation } from "../lib/location/coarseLocation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Home">;
 
@@ -103,6 +104,8 @@ export default function HomeMapScreen({ navigation }: Props) {
         uri: asset.uri,
         type: asset.type === "video" ? "video" : "photo",
         filename: asset.fileName ?? `${asset.type}-${index}-${Date.now()}`,
+        mimeType: asset.mimeType ?? undefined,
+        byteSize: asset.fileSize ?? undefined,
       });
     });
 
@@ -125,11 +128,16 @@ export default function HomeMapScreen({ navigation }: Props) {
     });
 
     const intersection = buildIntersection(place);
+    const coarse = coarsenLocation(
+      current.coords.latitude,
+      current.coords.longitude
+    );
     const payload = {
       radiusMiles: 5,
       intersection,
-      latitude: current.coords.latitude,
-      longitude: current.coords.longitude,
+      publicLat: coarse.publicLat,
+      publicLng: coarse.publicLng,
+      cellId: coarse.cellId,
       createdAt: new Date().toISOString(),
     };
 
