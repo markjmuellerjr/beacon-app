@@ -7,6 +7,7 @@ import { useReportDraft } from "../context/ReportDraftContext";
 import { createIncident, completeIncident, uploadToSignedUrl } from "../api/client";
 import { createIncidentBundle, initSodium } from "../lib/crypto/crypto";
 import { getOrCreateDeviceId, upsertSubmission } from "../lib/storage/secureStore";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportReviewSubmit">;
 
@@ -193,44 +194,55 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    fontSize: 22,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "700",
-    color: "#fff",
-    marginBottom: 16,
+    color: semantic.textPrimaryLight,
+    marginBottom: spacing.space4,
   },
   label: {
-    color: "#94a3b8",
-    marginTop: 8,
+    color: semantic.textMuted,
+    marginTop: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   value: {
-    color: "#fff",
-    fontSize: 16,
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
   notice: {
-    marginTop: 16,
-    color: "#cbd5f5",
-    fontSize: 13,
+    marginTop: spacing.space4,
+    color: semantic.textMuted,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   error: {
-    color: "#f87171",
-    marginTop: 12,
+    color: semantic.stateError,
+    marginTop: spacing.space3,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   button: {
-    backgroundColor: "#4f46e5",
-    paddingVertical: 14,
-    borderRadius: 10,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    borderRadius: radii.md,
     alignItems: "center",
-    marginTop: 20,
+    marginTop: spacing.space5,
+    minHeight: 44,
+    justifyContent: "center",
   },
   buttonDisabled: {
     opacity: 0.5,
   },
   buttonText: {
-    color: "#fff",
+    color: semantic.textPrimaryDark,
     fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
 });

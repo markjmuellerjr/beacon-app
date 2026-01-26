@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, Pressable, Alert } from "react-native
 import * as FileSystem from "expo-file-system";
 import { SubmissionRecord } from "../types/report";
 import { loadSubmissions } from "../lib/storage/secureStore";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 export default function MySubmissionsScreen() {
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
@@ -44,7 +45,7 @@ export default function MySubmissionsScreen() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{item.category}</Text>
             <Text style={styles.cardSummary}>{item.summary}</Text>
-            <Text style={styles.cardMeta}>{item.status.toUpperCase()}</Text>
+            <Text style={styles.cardMeta}>Status: {item.status}</Text>
             {item.errorMessage ? (
               <Text style={styles.error}>{item.errorMessage}</Text>
             ) : null}
@@ -64,46 +65,61 @@ export default function MySubmissionsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    color: "#fff",
-    fontSize: 22,
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "700",
-    marginBottom: 16,
+    marginBottom: spacing.space4,
   },
   card: {
-    backgroundColor: "#111827",
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 12,
+    backgroundColor: semantic.surfacePrimary,
+    padding: spacing.space3,
+    borderRadius: radii.md,
+    marginBottom: spacing.space3,
+    borderWidth: 1,
+    borderColor: semantic.textMuted,
   },
   cardTitle: {
-    color: "#fff",
+    color: semantic.textPrimaryLight,
     fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
   cardSummary: {
-    color: "#cbd5f5",
-    marginBottom: 6,
+    color: semantic.textMuted,
+    marginBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   cardMeta: {
-    color: "#94a3b8",
-    fontSize: 12,
-    marginBottom: 6,
+    color: semantic.textMuted,
+    fontSize: typography.sizeXs,
+    lineHeight: typography.lineHeightSm,
+    marginBottom: spacing.space2,
   },
   error: {
-    color: "#f87171",
-    marginBottom: 6,
+    color: semantic.stateError,
+    marginBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   exportButton: {
-    backgroundColor: "#1f2937",
-    paddingVertical: 8,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: semantic.actionSecondary,
+    paddingVertical: spacing.space2,
+    borderRadius: radii.sm,
     alignItems: "center",
+    minHeight: 44,
+    justifyContent: "center",
   },
   exportText: {
-    color: "#cbd5f5",
-    fontSize: 12,
+    color: semantic.actionSecondary,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
+    fontWeight: "600",
   },
 });

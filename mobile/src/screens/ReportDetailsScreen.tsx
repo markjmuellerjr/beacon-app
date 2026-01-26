@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportDetails">;
 
@@ -27,7 +28,7 @@ export default function ReportDetailsScreen({ navigation }: Props) {
       <TextInput
         style={styles.input}
         placeholder="e.g. detention, checkpoint, use of force"
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={semantic.textMuted}
         value={category}
         onChangeText={setCategoryLocal}
       />
@@ -36,7 +37,7 @@ export default function ReportDetailsScreen({ navigation }: Props) {
       <TextInput
         style={[styles.input, styles.multiline]}
         placeholder="Short public summary"
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={semantic.textMuted}
         value={summary}
         onChangeText={setSummaryLocal}
         maxLength={160}
@@ -48,7 +49,7 @@ export default function ReportDetailsScreen({ navigation }: Props) {
       <TextInput
         style={[styles.input, styles.multiline]}
         placeholder="Optional encrypted notes"
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={semantic.textMuted}
         value={narrative}
         onChangeText={setNarrativeLocal}
         multiline
@@ -71,47 +72,58 @@ export default function ReportDetailsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    fontSize: 22,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "700",
-    color: "#fff",
-    marginBottom: 16,
+    color: semantic.textPrimaryLight,
+    marginBottom: spacing.space4,
   },
   label: {
-    color: "#cbd5f5",
-    marginBottom: 8,
+    color: semantic.textMuted,
+    marginBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   input: {
-    backgroundColor: "#111827",
-    borderRadius: 10,
-    padding: 12,
-    color: "#fff",
-    marginBottom: 12,
+    backgroundColor: semantic.surfacePrimary,
+    borderRadius: radii.md,
+    padding: spacing.space3,
+    color: semantic.textPrimaryLight,
+    marginBottom: spacing.space3,
+    borderWidth: 1,
+    borderColor: semantic.textMuted,
   },
   multiline: {
-    minHeight: 80,
+    minHeight: 96,
     textAlignVertical: "top",
   },
   counter: {
-    color: "#64748b",
+    color: semantic.textMuted,
+    fontSize: typography.sizeXs,
+    lineHeight: typography.lineHeightSm,
     textAlign: "right",
-    marginBottom: 16,
+    marginBottom: spacing.space4,
   },
   button: {
-    backgroundColor: "#4f46e5",
-    paddingVertical: 14,
-    borderRadius: 10,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    borderRadius: radii.md,
     alignItems: "center",
-    marginTop: 12,
+    marginTop: spacing.space3,
+    minHeight: 44,
+    justifyContent: "center",
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   buttonText: {
-    color: "#fff",
+    color: semantic.textPrimaryDark,
     fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
 });

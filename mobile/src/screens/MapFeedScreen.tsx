@@ -4,6 +4,7 @@ import MapView, { Marker } from "react-native-maps";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { fetchIncidents } from "../api/client";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "MapFeed">;
 
@@ -93,43 +94,54 @@ export default function MapFeedScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0b0f1a",
+    backgroundColor: semantic.surfacePrimary,
   },
   map: {
     flex: 1,
   },
   listContainer: {
     flex: 1,
-    padding: 16,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space4,
+    backgroundColor: semantic.surfacePrimary,
   },
   listTitle: {
-    color: "#fff",
-    fontSize: 18,
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "600",
-    marginBottom: 8,
+    marginBottom: spacing.space2,
   },
   card: {
-    backgroundColor: "#111827",
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 10,
+    backgroundColor: semantic.surfacePrimary,
+    padding: spacing.space3,
+    borderRadius: radii.md,
+    marginBottom: spacing.space3,
+    borderWidth: 1,
+    borderColor: semantic.textMuted,
+    minHeight: 44,
   },
   cardTitle: {
-    color: "#fff",
+    color: semantic.textPrimaryLight,
     fontWeight: "600",
-    marginBottom: 4,
+    marginBottom: spacing.space1,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
   cardSummary: {
-    color: "#cbd5f5",
-    marginBottom: 4,
+    color: semantic.textMuted,
+    marginBottom: spacing.space1,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   cardMeta: {
-    color: "#64748b",
-    fontSize: 12,
+    color: semantic.textMuted,
+    fontSize: typography.sizeXs,
+    lineHeight: typography.lineHeightSm,
   },
   error: {
-    color: "#f87171",
-    marginBottom: 8,
+    color: semantic.stateError,
+    marginBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
 });

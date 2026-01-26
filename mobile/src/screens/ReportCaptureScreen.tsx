@@ -4,6 +4,7 @@ import { Camera, CameraType } from "expo-camera";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportCapture">;
 
@@ -89,13 +90,21 @@ export default function ReportCaptureScreen({ navigation }: Props) {
             style={[styles.modeButton, mode === "photo" && styles.modeActive]}
             onPress={() => setMode("photo")}
           >
-            <Text style={styles.modeText}>Photo</Text>
+            <Text
+              style={[styles.modeText, mode === "photo" && styles.modeTextActive]}
+            >
+              Photo
+            </Text>
           </Pressable>
           <Pressable
             style={[styles.modeButton, mode === "video" && styles.modeActive]}
             onPress={() => setMode("video")}
           >
-            <Text style={styles.modeText}>Video</Text>
+            <Text
+              style={[styles.modeText, mode === "video" && styles.modeTextActive]}
+            >
+              Video
+            </Text>
           </Pressable>
         </View>
         <Pressable style={styles.captureButton} onPress={handleCapture}>
@@ -118,58 +127,74 @@ export default function ReportCaptureScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: semantic.surfacePrimary,
   },
   camera: {
     flex: 1,
   },
   controls: {
-    padding: 16,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space4,
+    backgroundColor: semantic.surfacePrimary,
   },
   modeRow: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 12,
-    marginBottom: 12,
+    gap: spacing.space3,
+    marginBottom: spacing.space3,
   },
   modeButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: "#1f2937",
+    paddingVertical: spacing.space2,
+    paddingHorizontal: spacing.space4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: semantic.textMuted,
+    minHeight: 44,
+    justifyContent: "center",
   },
   modeActive: {
-    backgroundColor: "#4f46e5",
+    backgroundColor: semantic.actionSecondary,
+    borderColor: semantic.actionSecondary,
   },
   modeText: {
-    color: "#fff",
+    color: semantic.textMuted,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
+  },
+  modeTextActive: {
+    color: semantic.textPrimaryLight,
   },
   captureButton: {
-    backgroundColor: "#e11d48",
-    paddingVertical: 12,
-    borderRadius: 8,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    borderRadius: radii.md,
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: spacing.space2,
+    minHeight: 44,
+    justifyContent: "center",
   },
   captureText: {
-    color: "#fff",
+    color: semantic.textPrimaryDark,
     fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
   notice: {
-    color: "#cbd5f5",
-    fontSize: 12,
+    color: semantic.textMuted,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
     textAlign: "center",
   },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   text: {
-    color: "#fff",
+    color: semantic.textPrimaryLight,
     textAlign: "center",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
 });

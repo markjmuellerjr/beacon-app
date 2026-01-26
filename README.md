@@ -7,6 +7,7 @@ Anonymous, public-by-default incident reporting with on-device encryption.
 - `mobile/` Expo (managed) app written in TypeScript
 - `backend/` Express + Postgres API
 - `backend/migrations/` SQL migrations for Beacon tables
+- `DESIGN_SYSTEM.md` Engineering design system for Beacon UI
 
 ## Mobile app
 

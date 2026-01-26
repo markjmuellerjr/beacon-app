@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { fetchIncidents } from "../api/client";
+import { semantic, spacing, typography } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -69,37 +70,44 @@ export default function IncidentPublicDetailScreen({ route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    color: "#fff",
-    fontSize: 22,
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "700",
-    marginBottom: 8,
+    marginBottom: spacing.space2,
   },
   summary: {
-    color: "#cbd5f5",
-    fontSize: 16,
-    marginBottom: 16,
+    color: semantic.textMuted,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
+    marginBottom: spacing.space4,
   },
   meta: {
-    color: "#94a3b8",
-    marginBottom: 6,
+    color: semantic.textMuted,
+    marginBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   notice: {
-    color: "#cbd5f5",
-    marginTop: 16,
-    fontSize: 13,
+    color: semantic.textMuted,
+    marginTop: spacing.space4,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   text: {
-    color: "#fff",
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
 });

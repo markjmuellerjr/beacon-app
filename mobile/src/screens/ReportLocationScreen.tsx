@@ -6,6 +6,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { coarsenLocation } from "../lib/location/coarseLocation";
 import { useReportDraft } from "../context/ReportDraftContext";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportLocation">;
 
@@ -107,49 +108,62 @@ export default function ReportLocationScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0b0f1a",
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    color: "#fff",
-    fontSize: 20,
+    color: semantic.textPrimaryLight,
+    fontSize: typography.sizeLg,
+    lineHeight: typography.lineHeightLg,
     fontWeight: "700",
-    padding: 16,
+    padding: spacing.space4,
   },
   notice: {
-    color: "#cbd5f5",
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    color: semantic.textMuted,
+    paddingHorizontal: spacing.space4,
+    paddingBottom: spacing.space2,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   map: {
     flex: 1,
   },
   meta: {
-    padding: 16,
-    backgroundColor: "#111827",
+    padding: spacing.space4,
+    backgroundColor: semantic.surfacePrimary,
+    borderTopWidth: 1,
+    borderTopColor: semantic.textMuted,
   },
   metaText: {
-    color: "#cbd5f5",
+    color: semantic.textMuted,
+    fontSize: typography.sizeSm,
+    lineHeight: typography.lineHeightSm,
   },
   button: {
-    backgroundColor: "#4f46e5",
-    paddingVertical: 14,
-    margin: 16,
-    borderRadius: 10,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    margin: spacing.space4,
+    borderRadius: radii.md,
     alignItems: "center",
+    minHeight: 44,
+    justifyContent: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: semantic.textPrimaryDark,
     fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
-    backgroundColor: "#0b0f1a",
+    padding: spacing.space5,
+    backgroundColor: semantic.surfacePrimary,
   },
   text: {
-    color: "#fff",
+    color: semantic.textPrimaryLight,
     textAlign: "center",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
   },
 });

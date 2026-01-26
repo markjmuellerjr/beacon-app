@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
+import { semantic, spacing, typography, radii } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Home">;
 
@@ -22,13 +23,13 @@ export default function HomeScreen({ navigation }: Props) {
         style={styles.buttonSecondary}
         onPress={() => navigation.navigate("MapFeed")}
       >
-        <Text style={styles.buttonText}>View Beacon Map</Text>
+        <Text style={styles.buttonTextSecondary}>View Beacon Map</Text>
       </Pressable>
       <Pressable
         style={styles.buttonSecondary}
         onPress={() => navigation.navigate("MySubmissions")}
       >
-        <Text style={styles.buttonText}>My Submissions</Text>
+        <Text style={styles.buttonTextSecondary}>My Submissions</Text>
       </Pressable>
     </View>
   );
@@ -37,38 +38,51 @@ export default function HomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
+    padding: spacing.space5,
     justifyContent: "center",
-    backgroundColor: "#0b0f1a",
+    backgroundColor: semantic.surfacePrimary,
   },
   title: {
-    fontSize: 32,
+    fontSize: typography.sizeXxl,
+    lineHeight: 48,
     fontWeight: "700",
-    color: "#fff",
-    marginBottom: 12,
+    color: semantic.textPrimaryLight,
+    marginBottom: spacing.space3,
   },
   subtitle: {
-    fontSize: 16,
-    color: "#cbd5f5",
-    marginBottom: 24,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
+    color: semantic.textMuted,
+    marginBottom: spacing.space5,
   },
   button: {
-    backgroundColor: "#4f46e5",
-    paddingVertical: 14,
-    borderRadius: 10,
-    marginBottom: 12,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    borderRadius: radii.md,
+    marginBottom: spacing.space3,
     alignItems: "center",
+    minHeight: 44,
   },
   buttonSecondary: {
-    backgroundColor: "#1f2937",
-    paddingVertical: 14,
-    borderRadius: 10,
-    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: semantic.actionSecondary,
+    paddingVertical: spacing.space3,
+    borderRadius: radii.md,
+    marginBottom: spacing.space3,
     alignItems: "center",
+    minHeight: 44,
+    backgroundColor: "transparent",
   },
   buttonText: {
-    color: "#fff",
-    fontSize: 16,
+    color: semantic.textPrimaryDark,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
+    fontWeight: "600",
+  },
+  buttonTextSecondary: {
+    color: semantic.actionSecondary,
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
     fontWeight: "600",
   },
 });
