@@ -5,6 +5,7 @@ import {
   useCameraPermissions,
   useMicrophonePermissions,
 } from "expo-camera";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
@@ -14,6 +15,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "ReportCapture">;
 
 export default function ReportCaptureScreen({ navigation, route }: Props) {
   const cameraRef = useRef<CameraView>(null);
+  const insets = useSafeAreaInsets();
   const { addMedia, clearMedia } = useReportDraft();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
@@ -22,6 +24,15 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
     route.params?.defaultMode ?? "video"
   );
   const [isRecording, setIsRecording] = useState(false);
+
+  const handleCancel = () => {
+    if (isRecording && cameraRef.current) {
+      // Stop recording and discard
+      cameraRef.current.stopRecording();
+      setIsRecording(false);
+    }
+    navigation.goBack();
+  };
 
   // Request permissions on first render if not granted
   React.useEffect(() => {
@@ -108,6 +119,8 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
             requestCameraPermission();
             requestMicPermission();
           }}
+          accessibilityLabel="Grant camera and microphone permissions"
+          accessibilityRole="button"
         >
           <Text style={styles.permissionButtonText}>Grant Permissions</Text>
         </Pressable>
@@ -117,17 +130,63 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container}>
-      <CameraView
-        style={styles.camera}
-        facing="back"
-        mode={mode === "video" ? "video" : "picture"}
-        ref={cameraRef}
-      />
+      <View style={styles.cameraContainer}>
+        <CameraView
+          style={styles.camera}
+          facing="back"
+          mode={mode === "video" ? "video" : "picture"}
+          ref={cameraRef}
+        />
+        {/* Cancel button overlay */}
+        <Pressable
+          style={[styles.cancelButton, { top: insets.top + spacing.space3 }]}
+          onPress={handleCancel}
+          hitSlop={8}
+          accessibilityLabel={isRecording ? "Cancel recording" : "Close camera"}
+          accessibilityRole="button"
+        >
+          <Text style={styles.cancelText}>
+            {isRecording ? "Cancel" : "✕"}
+          </Text>
+        </Pressable>
+      </View>
       <View style={styles.controls}>
+        {/* Large circular capture button */}
+        <View style={styles.captureRow}>
+          <Pressable
+            style={[
+              styles.captureButton,
+              isRecording && styles.captureButtonRecording,
+            ]}
+            onPress={handleCapture}
+            accessibilityLabel={
+              mode === "photo"
+                ? "Take photo"
+                : isRecording
+                ? "Stop recording"
+                : "Start recording video"
+            }
+            accessibilityRole="button"
+            accessibilityState={{ busy: isRecording }}
+          >
+            <View
+              style={[
+                styles.captureInner,
+                mode === "video" && styles.captureInnerVideo,
+                isRecording && styles.captureInnerRecording,
+              ]}
+            />
+          </Pressable>
+        </View>
+
+        {/* Photo/Video mode switcher */}
         <View style={styles.modeRow}>
           <Pressable
             style={[styles.modeButton, mode === "photo" && styles.modeActive]}
             onPress={() => setMode("photo")}
+            accessibilityLabel="Switch to photo mode"
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === "photo" }}
           >
             <Text
               style={[styles.modeText, mode === "photo" && styles.modeTextActive]}
@@ -138,6 +197,9 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
           <Pressable
             style={[styles.modeButton, mode === "video" && styles.modeActive]}
             onPress={() => setMode("video")}
+            accessibilityLabel="Switch to video mode"
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === "video" }}
           >
             <Text
               style={[styles.modeText, mode === "video" && styles.modeTextActive]}
@@ -146,17 +208,9 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
             </Text>
           </Pressable>
         </View>
-        <Pressable style={styles.captureButton} onPress={handleCapture}>
-          <Text style={styles.captureText}>
-            {mode === "photo"
-              ? "Capture Photo"
-              : isRecording
-              ? "Stop Recording"
-              : "Record Video"}
-          </Text>
-        </Pressable>
+
         <Text style={styles.notice}>
-          Media stays on your device until it is encrypted.
+          Media stays on your phone until you submit.
         </Text>
       </View>
     </View>
@@ -168,12 +222,37 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: semantic.surfacePrimary,
   },
+  cameraContainer: {
+    flex: 1,
+    position: "relative",
+  },
   camera: {
     flex: 1,
+  },
+  cancelButton: {
+    position: "absolute",
+    left: spacing.space4,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    paddingVertical: spacing.space2,
+    paddingHorizontal: spacing.space3,
+    borderRadius: radii.pill,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelText: {
+    color: "#FFFFFF",
+    fontSize: typography.sizeMd,
+    fontWeight: "600",
   },
   controls: {
     padding: spacing.space4,
     backgroundColor: semantic.surfacePrimary,
+  },
+  captureRow: {
+    alignItems: "center",
+    marginBottom: spacing.space4,
   },
   modeRow: {
     flexDirection: "row",
@@ -203,19 +282,32 @@ const styles = StyleSheet.create({
     color: semantic.textPrimaryLight,
   },
   captureButton: {
-    backgroundColor: semantic.actionPrimary,
-    paddingVertical: spacing.space3,
-    borderRadius: radii.md,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 4,
+    borderColor: "#FFFFFF",
+    backgroundColor: "transparent",
     alignItems: "center",
-    marginBottom: spacing.space2,
-    minHeight: 44,
     justifyContent: "center",
   },
-  captureText: {
-    color: semantic.textPrimaryDark,
-    fontWeight: "600",
-    fontSize: typography.sizeMd,
-    lineHeight: typography.lineHeightMd,
+  captureButtonRecording: {
+    borderColor: semantic.actionPrimary,
+  },
+  captureInner: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#FFFFFF",
+  },
+  captureInnerVideo: {
+    backgroundColor: "#FF3B30",
+  },
+  captureInnerRecording: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    backgroundColor: "#FF3B30",
   },
   notice: {
     color: semantic.textMuted,

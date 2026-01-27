@@ -1,4 +1,4 @@
-import * as FileSystem from "expo-file-system";
+import { File, Directory, Paths } from "expo-file-system/next";
 import * as ImageManipulator from "expo-image-manipulator";
 import { MediaItem } from "../../types/report";
 
@@ -24,7 +24,7 @@ export type SanitizedMediaItem = {
   cleanup: () => Promise<void>;
 };
 
-const SANITIZED_DIR = `${FileSystem.cacheDirectory}beacon-sanitized/`;
+const SANITIZED_DIR = new Directory(Paths.cache, "beacon-sanitized");
 
 export async function sanitizeMediaItems(
   items: MediaItem[]
@@ -46,10 +46,8 @@ export async function sanitizeMediaItems(
           format: ImageManipulator.SaveFormat.JPEG,
         }
       );
-      const info = await FileSystem.getInfoAsync(sanitized.uri, {
-        size: true,
-      });
-      const byteSize = info.size ?? 0;
+      const sanitizedFile = new File(sanitized.uri);
+      const byteSize = sanitizedFile.size ?? 0;
       if (!byteSize || byteSize > MEDIA_LIMITS.maxPhotoBytes) {
         throw new Error("Photo size exceeds limit.");
       }
@@ -59,12 +57,17 @@ export async function sanitizeMediaItems(
         type: "photo",
         mimeType: "image/jpeg",
         byteSize,
-        cleanup: () =>
-          FileSystem.deleteAsync(sanitized.uri, { idempotent: true }),
+        cleanup: async () => {
+          try {
+            sanitizedFile.delete();
+          } catch {
+            // Ignore deletion errors
+          }
+        },
       });
     } else {
-      const info = await FileSystem.getInfoAsync(item.uri, { size: true });
-      const byteSize = info.size ?? 0;
+      const videoFile = new File(item.uri);
+      const byteSize = videoFile.size ?? 0;
       if (!byteSize || byteSize > MEDIA_LIMITS.maxVideoBytes) {
         throw new Error("Video size exceeds limit.");
       }
@@ -87,9 +90,8 @@ export async function sanitizeMediaItems(
 }
 
 async function ensureSanitizedDir() {
-  const info = await FileSystem.getInfoAsync(SANITIZED_DIR);
-  if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(SANITIZED_DIR, { intermediates: true });
+  if (!SANITIZED_DIR.exists) {
+    SANITIZED_DIR.create();
   }
 }
 

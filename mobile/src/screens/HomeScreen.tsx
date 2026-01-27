@@ -11,23 +11,32 @@ export default function HomeScreen({ navigation }: Props) {
     <View style={styles.container}>
       <Text style={styles.title}>Beacon</Text>
       <Text style={styles.subtitle}>
-        Public by default. Precise details stay encrypted on your device.
+        Public by default. Private details stay protected on your phone.
       </Text>
       <Pressable
         style={styles.button}
         onPress={() => navigation.navigate("ReportCapture")}
+        accessibilityLabel="Report an incident"
+        accessibilityRole="button"
+        accessibilityHint="Capture photo or video evidence"
       >
         <Text style={styles.buttonText}>Report an Incident</Text>
       </Pressable>
       <Pressable
         style={styles.buttonSecondary}
         onPress={() => navigation.navigate("MapFeed")}
+        accessibilityLabel="View Beacon map"
+        accessibilityRole="button"
+        accessibilityHint="See nearby incident reports on a map"
       >
         <Text style={styles.buttonTextSecondary}>View Beacon Map</Text>
       </Pressable>
       <Pressable
-        style={styles.buttonSecondary}
+        style={styles.buttonTertiary}
         onPress={() => navigation.navigate("MySubmissions")}
+        accessibilityLabel="My submissions"
+        accessibilityRole="button"
+        accessibilityHint="View your previously submitted reports"
       >
         <Text style={styles.buttonTextSecondary}>My Submissions</Text>
       </Pressable>
@@ -61,7 +70,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     marginBottom: spacing.space3,
     alignItems: "center",
-    minHeight: 44,
+    justifyContent: "center",
+    minHeight: 96,
   },
   buttonSecondary: {
     borderWidth: 1,
@@ -70,7 +80,19 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     marginBottom: spacing.space3,
     alignItems: "center",
-    minHeight: 44,
+    justifyContent: "center",
+    minHeight: 96,
+    backgroundColor: "transparent",
+  },
+  buttonTertiary: {
+    borderWidth: 1,
+    borderColor: semantic.actionSecondary,
+    paddingVertical: spacing.space2,
+    borderRadius: radii.md,
+    marginBottom: spacing.space3,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 72,
     backgroundColor: "transparent",
   },
   buttonText: {

@@ -1,25 +1,34 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, Alert } from "react-native";
-import * as FileSystem from "expo-file-system";
+import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
+import { File, Paths } from "expo-file-system/next";
 import { SubmissionRecord } from "../types/report";
 import { loadSubmissions } from "../lib/storage/secureStore";
+import { useDialog } from "../context/DialogContext";
 import { semantic, spacing, typography, radii } from "../theme/tokens";
+import { SkeletonSubmissionsList } from "../components/Skeleton";
+import { EmptySubmissions } from "../components/EmptyState";
 
 export default function MySubmissionsScreen() {
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { showWarning, showSuccess } = useDialog();
 
   useEffect(() => {
     (async () => {
-      const list = await loadSubmissions();
-      setSubmissions(list);
+      try {
+        const list = await loadSubmissions();
+        setSubmissions(list);
+      } finally {
+        setIsLoading(false);
+      }
     })();
   }, []);
 
   const handleExport = async (item: SubmissionRecord) => {
     if (!item.incidentKeyB64) {
-      Alert.alert(
-        "Missing key",
-        "Encrypted key not stored for this incident."
+      showWarning(
+        "Missing Key",
+        "Recovery key not saved for this report."
       );
       return;
     }
@@ -28,36 +37,43 @@ export default function MySubmissionsScreen() {
       incidentKeyB64: item.incidentKeyB64,
       createdAt: item.createdAt,
     };
-    const target = `${FileSystem.documentDirectory}beacon-${item.id}.json`;
-    await FileSystem.writeAsStringAsync(target, JSON.stringify(payload), {
-      encoding: FileSystem.EncodingType.UTF8,
-    });
-    Alert.alert("Exported", `Saved to ${target}`);
+    const targetFile = new File(Paths.document, `beacon-${item.id}.json`);
+    targetFile.write(JSON.stringify(payload));
+    showSuccess("Exported", `Saved to ${targetFile.uri}`);
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>My Submissions</Text>
-      <FlatList
-        data={submissions}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{item.category}</Text>
-            <Text style={styles.cardSummary}>{item.summary}</Text>
-            <Text style={styles.cardMeta}>Status: {item.status}</Text>
-            {item.errorMessage ? (
-              <Text style={styles.error}>{item.errorMessage}</Text>
-            ) : null}
-            <Pressable
-              style={styles.exportButton}
-              onPress={() => handleExport(item)}
-            >
-              <Text style={styles.exportText}>Export Encrypted Package</Text>
-            </Pressable>
-          </View>
-        )}
-      />
+      {isLoading ? (
+        <SkeletonSubmissionsList />
+      ) : (
+        <FlatList
+          data={submissions}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={<EmptySubmissions />}
+          contentContainerStyle={submissions.length === 0 ? styles.emptyList : undefined}
+          renderItem={({ item }) => (
+            <View style={styles.card} accessibilityRole="article">
+              <Text style={styles.cardTitle} accessibilityRole="header">{item.category}</Text>
+              <Text style={styles.cardSummary}>{item.summary}</Text>
+              <Text style={styles.cardMeta} accessibilityLabel={`Status: ${item.status}`}>Status: {item.status}</Text>
+              {item.errorMessage ? (
+                <Text style={styles.error} accessibilityRole="alert">{item.errorMessage}</Text>
+              ) : null}
+              <Pressable
+                style={styles.exportButton}
+                onPress={() => handleExport(item)}
+                accessibilityLabel={`Export evidence for ${item.category} incident`}
+                accessibilityRole="button"
+                accessibilityHint="Save the evidence file to your device"
+              >
+                <Text style={styles.exportText}>Export Evidence</Text>
+              </Pressable>
+            </View>
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -121,5 +137,8 @@ const styles = StyleSheet.create({
     fontSize: typography.sizeSm,
     lineHeight: typography.lineHeightSm,
     fontWeight: "600",
+  },
+  emptyList: {
+    flexGrow: 1,
   },
 });

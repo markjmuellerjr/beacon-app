@@ -1,5 +1,5 @@
 import sodium from "libsodium-wrappers-sumo";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system/next";
 
 export type EncryptedPayload = {
   ciphertextB64: string;
@@ -87,10 +87,10 @@ export async function encryptFile(
   type: "photo" | "video"
 ): Promise<EncryptedMedia> {
   // Note: for large videos, switch to chunked encryption to avoid memory spikes.
-  const base64 = await FileSystem.readAsStringAsync(uri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-  const bytes = sodium.from_base64(base64);
+  const file = new File(uri);
+  const base64 = await file.base64();
+  // expo-file-system returns base64 without padding, so we use ORIGINAL_NO_PADDING variant
+  const bytes = sodium.from_base64(base64, sodium.base64_variants.ORIGINAL_NO_PADDING);
   const encrypted = encryptBytes(bytes, key);
   return {
     ...encrypted,

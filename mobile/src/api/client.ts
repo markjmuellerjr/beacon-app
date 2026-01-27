@@ -3,6 +3,13 @@ import { supabase } from "../lib/supabase";
 // Storage bucket for encrypted incident data
 const INCIDENTS_BUCKET = "incidents";
 
+type PublicMediaItem = {
+  url: string;
+  type: "photo" | "video";
+  thumbnailUrl?: string;
+  mimeType?: string;
+};
+
 type PublicIncidentPayload = {
   category: string;
   summary: string;
@@ -16,6 +23,7 @@ type PublicIncidentPayload = {
     mimeType: string;
     byteSize: number;
   }>;
+  publicMedia?: PublicMediaItem[];
 };
 
 export type CreateIncidentResponse = {
@@ -48,6 +56,7 @@ export async function createIncident(
       grid_size_m: payload.gridSizeM,
       status: "active",
       abuse_score: 0,
+      public_media: payload.publicMedia ?? [],
     })
     .select("id")
     .single();
@@ -89,17 +98,15 @@ export async function completeIncident(
   },
   _deviceId: string // kept for API compatibility
 ) {
-  // Upsert private bundle record
-  const { error: bundleError } = await supabase.from("private_bundles").upsert(
-    {
-      incident_id: incidentId,
-      manifest_object_key: payload.manifestObjectKey,
-      manifest_nonce: payload.manifestNonceB64,
-      manifest_sha256: payload.manifestSha256,
-      media: payload.media,
-    },
-    { onConflict: "incident_id" }
-  );
+  // Insert private bundle record (using insert instead of upsert because
+  // upsert requires SELECT permission which anon doesn't have on this table)
+  const { error: bundleError } = await supabase.from("private_bundles").insert({
+    incident_id: incidentId,
+    manifest_object_key: payload.manifestObjectKey,
+    manifest_nonce: payload.manifestNonceB64,
+    manifest_sha256: payload.manifestSha256,
+    media: payload.media,
+  });
 
   if (bundleError) {
     throw new Error(bundleError.message);
@@ -137,7 +144,7 @@ export async function fetchIncidents(params?: {
 
   let query = supabase
     .from("public_incidents")
-    .select("id, created_at, category, summary, public_lat, public_lng, cell_id")
+    .select("id, created_at, category, summary, public_lat, public_lng, cell_id, public_media")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -167,29 +174,59 @@ export async function fetchIncidents(params?: {
   return { incidents: data ?? [] };
 }
 
+export type UploadProgressCallback = (progress: {
+  loaded: number;
+  total: number;
+  percentage: number;
+}) => void;
+
 /**
  * Upload encrypted data to Supabase Storage using a signed URL
+ * Supports progress tracking via XMLHttpRequest
  */
 export async function uploadToSignedUrl(
   uploadUrl: string,
   data: Uint8Array,
-  contentType = "application/octet-stream"
-) {
-  const response = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Type": contentType,
-    },
-    body: data.buffer,
-  });
+  contentType = "application/octet-stream",
+  onProgress?: UploadProgressCallback
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress({
+          loaded: event.loaded,
+          total: event.total,
+          percentage: Math.round((event.loaded / event.total) * 100),
+        });
+      }
+    });
 
-  if (!response.ok) {
-    throw new Error(`Upload failed: ${response.status}`);
-  }
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`Upload failed: ${xhr.status}`));
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(new Error("Network error during upload"));
+    });
+
+    xhr.addEventListener("abort", () => {
+      reject(new Error("Upload aborted"));
+    });
+
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.send(data.buffer);
+  });
 }
 
 /**
- * Send a beacon alert (placeholder - can be expanded for push notifications)
+ * Send a beacon alert - persists to database for 24 hours
  */
 export async function sendBeaconAlert(
   payload: {
@@ -202,10 +239,132 @@ export async function sendBeaconAlert(
   },
   _deviceId: string
 ) {
-  // For now, alerts are local-only. 
-  // This can be expanded to use Supabase Edge Functions for push notifications
-  console.log("Beacon alert:", payload);
-  return { status: "queued" };
+  const { data, error } = await supabase
+    .from("beacon_alerts")
+    .insert({
+      intersection: payload.intersection,
+      public_lat: payload.publicLat,
+      public_lng: payload.publicLng,
+      cell_id: payload.cellId,
+      radius_miles: payload.radiusMiles,
+    })
+    .select("id, created_at, expires_at")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return { status: "sent", beaconId: data?.id };
+}
+
+/**
+ * Fetch active beacon alerts (not expired)
+ */
+export async function fetchBeaconAlerts(params?: {
+  cellIds?: string[];
+  limit?: number;
+}) {
+  const limit = Math.min(params?.limit ?? 50, 100);
+
+  let query = supabase
+    .from("beacon_alerts")
+    .select("id, created_at, expires_at, intersection, public_lat, public_lng, cell_id, radius_miles")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (params?.cellIds?.length) {
+    query = query.in("cell_id", params.cellIds);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return { beacons: data ?? [] };
+}
+
+/**
+ * Upload public media (unencrypted) to storage and return public URL
+ * Uses Supabase SDK uploadToSignedUrl for proper signed upload handling
+ */
+export async function uploadPublicMedia(
+  incidentId: string,
+  media: {
+    uri: string;
+    type: "photo" | "video";
+    filename: string;
+    mimeType?: string;
+  },
+  onProgress?: UploadProgressCallback
+): Promise<{ url: string; type: "photo" | "video" }> {
+  // Normalize video filenames to .mp4 extension - Supabase infers MIME type from extension
+  // and doesn't support video/quicktime (.mov)
+  const normalizedFilename = media.type === "video" 
+    ? media.filename.replace(/\.(mov|MOV|quicktime)$/i, ".mp4")
+    : media.filename;
+  const path = `public/${incidentId}/${normalizedFilename}`;
+  // Normalize MIME types - Supabase doesn't support video/quicktime (.mov), use video/mp4 for all videos
+  const contentType = media.type === "video" 
+    ? "video/mp4" 
+    : (media.mimeType ?? "image/jpeg");
+  
+  // Fetch the file from the local URI
+  const response = await fetch(media.uri);
+  const arrayBuffer = await response.arrayBuffer();
+
+  // Get a signed upload URL for the public media
+  const { data: signedData, error: signedError } = await supabase.storage
+    .from(INCIDENTS_BUCKET)
+    .createSignedUploadUrl(path);
+
+  if (signedError || !signedData) {
+    throw new Error(signedError?.message ?? "Failed to create upload URL for public media.");
+  }
+
+  // Upload using Supabase SDK's uploadToSignedUrl method
+  const { error: uploadError } = await supabase.storage
+    .from(INCIDENTS_BUCKET)
+    .uploadToSignedUrl(path, signedData.token, arrayBuffer, {
+      contentType,
+      upsert: true,
+    });
+
+  if (uploadError) {
+    throw new Error(`Public media upload failed: ${uploadError.message}`);
+  }
+
+  // Report completion for progress tracking
+  if (onProgress) {
+    onProgress({ loaded: 1, total: 1, percentage: 100 });
+  }
+
+  // Get the public URL
+  const { data } = supabase.storage
+    .from(INCIDENTS_BUCKET)
+    .getPublicUrl(path);
+
+  return { url: data.publicUrl, type: media.type };
+}
+
+/**
+ * Update incident with public media URLs
+ */
+export async function updateIncidentPublicMedia(
+  incidentId: string,
+  publicMedia: Array<{ url: string; type: "photo" | "video"; thumbnailUrl?: string }>
+) {
+  const { error } = await supabase
+    .from("public_incidents")
+    .update({ public_media: publicMedia })
+    .eq("id", incidentId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

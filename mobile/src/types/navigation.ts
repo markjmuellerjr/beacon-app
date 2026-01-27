@@ -1,4 +1,5 @@
 export type RootStackParamList = {
+  Onboarding: undefined;
   Home: undefined;
   ReportCapture: { defaultMode?: "photo" | "video" } | undefined;
   ReportDetails: undefined;
@@ -7,4 +8,5 @@ export type RootStackParamList = {
   MapFeed: { sortBy?: "distance" } | undefined;
   IncidentPublicDetail: { incidentId: string };
   MySubmissions: undefined;
+  MyData: undefined;
 };

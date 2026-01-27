@@ -1,5 +1,14 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TextInput, Pressable } from "react-native";
+import {
+  Text,
+  StyleSheet,
+  TextInput,
+  Pressable,
+  ScrollView,
+  Keyboard,
+  Platform,
+  KeyboardAvoidingView,
+} from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
@@ -14,6 +23,7 @@ export default function ReportDetailsScreen({ navigation }: Props) {
   const [narrative, setNarrativeLocal] = useState(draft.narrative);
 
   const handleNext = () => {
+    Keyboard.dismiss();
     setCategory(category.trim());
     setSummary(summary.trim());
     setNarrative(narrative.trim());
@@ -21,59 +31,90 @@ export default function ReportDetailsScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Incident Details</Text>
-
-      <Text style={styles.label}>Category</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g. detention, checkpoint, use of force"
-        placeholderTextColor={semantic.textMuted}
-        value={category}
-        onChangeText={setCategoryLocal}
-      />
-
-      <Text style={styles.label}>Public Summary (max 160)</Text>
-      <TextInput
-        style={[styles.input, styles.multiline]}
-        placeholder="Short public summary"
-        placeholderTextColor={semantic.textMuted}
-        value={summary}
-        onChangeText={setSummaryLocal}
-        maxLength={160}
-        multiline
-      />
-      <Text style={styles.counter}>{summary.length}/160</Text>
-
-      <Text style={styles.label}>Private Narrative (encrypted)</Text>
-      <TextInput
-        style={[styles.input, styles.multiline]}
-        placeholder="Optional encrypted notes"
-        placeholderTextColor={semantic.textMuted}
-        value={narrative}
-        onChangeText={setNarrativeLocal}
-        multiline
-      />
-
-      <Pressable
-        style={[
-          styles.button,
-          (!category.trim() || !summary.trim()) && styles.buttonDisabled,
-        ]}
-        onPress={handleNext}
-        disabled={!category.trim() || !summary.trim()}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        <Text style={styles.buttonText}>Next: Location</Text>
-      </Pressable>
-    </View>
+        <Text style={styles.title}>Incident Details</Text>
+
+        <Text style={styles.label} nativeID="categoryLabel">Category</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="e.g. detention, checkpoint, use of force"
+          placeholderTextColor={semantic.textMuted}
+          value={category}
+          onChangeText={setCategoryLocal}
+          accessibilityLabel="Incident category"
+          accessibilityHint="Enter the type of incident, for example detention, checkpoint, or use of force"
+          accessibilityLabelledBy="categoryLabel"
+          returnKeyType="next"
+        />
+
+        <Text style={styles.label} nativeID="summaryLabel">Public Summary (max 160)</Text>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="Short public summary"
+          placeholderTextColor={semantic.textMuted}
+          value={summary}
+          onChangeText={setSummaryLocal}
+          maxLength={160}
+          multiline
+          accessibilityLabel="Public summary"
+          accessibilityHint="Enter a brief public summary of the incident, maximum 160 characters"
+          accessibilityLabelledBy="summaryLabel"
+          blurOnSubmit
+        />
+        <Text style={styles.counter} accessibilityLabel={`${summary.length} of 160 characters used`}>{summary.length}/160</Text>
+
+        <Text style={styles.label} nativeID="narrativeLabel">Private Notes (protected)</Text>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="Optional private notes"
+          placeholderTextColor={semantic.textMuted}
+          value={narrative}
+          onChangeText={setNarrativeLocal}
+          multiline
+          accessibilityLabel="Private notes"
+          accessibilityHint="Optional private notes that will only be visible to authorized officials"
+          accessibilityLabelledBy="narrativeLabel"
+          blurOnSubmit
+          returnKeyType="done"
+          onSubmitEditing={Keyboard.dismiss}
+        />
+
+        <Pressable
+          style={[
+            styles.button,
+            (!category.trim() || !summary.trim()) && styles.buttonDisabled,
+          ]}
+          onPress={handleNext}
+          disabled={!category.trim() || !summary.trim()}
+          accessibilityLabel="Continue to location step"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !category.trim() || !summary.trim() }}
+          accessibilityHint={!category.trim() || !summary.trim() ? "Enter category and summary to continue" : undefined}
+        >
+          <Text style={styles.buttonText}>Next: Location</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: spacing.space5,
     backgroundColor: semantic.surfacePrimary,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    padding: spacing.space5,
   },
   title: {
     fontSize: typography.sizeLg,
