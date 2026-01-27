@@ -41,7 +41,8 @@ Endpoints:
 ### Environment
 
 ```
-DATABASE_URL=postgres://...
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 PORT=4000
 STORAGE_UPLOAD_BASE=https://storage.example/upload
 SESSION_SECRET=change-me

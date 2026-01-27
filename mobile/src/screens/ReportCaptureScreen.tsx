@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from "react-native";
-import { Camera, CameraType } from "expo-camera";
+import {
+  CameraView,
+  useCameraPermissions,
+  useMicrophonePermissions,
+} from "expo-camera";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
@@ -9,39 +13,53 @@ import { semantic, spacing, typography, radii } from "../theme/tokens";
 type Props = NativeStackScreenProps<RootStackParamList, "ReportCapture">;
 
 export default function ReportCaptureScreen({ navigation, route }: Props) {
-  const cameraRef = useRef<Camera>(null);
+  const cameraRef = useRef<CameraView>(null);
   const { addMedia, clearMedia } = useReportDraft();
-  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [micPermission, requestMicPermission] = useMicrophonePermissions();
+  // Default to video mode as requested
   const [mode, setMode] = useState<"photo" | "video">(
-    route.params?.defaultMode ?? "photo"
+    route.params?.defaultMode ?? "video"
   );
   const [isRecording, setIsRecording] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { status } = await Camera.requestCameraPermissionsAsync();
-      const mic = await Camera.requestMicrophonePermissionsAsync();
-      setHasPermission(status === "granted" && mic.status === "granted");
-    })();
-  }, []);
+  // Request permissions on first render if not granted
+  React.useEffect(() => {
+    if (!cameraPermission?.granted) {
+      requestCameraPermission();
+    }
+    if (!micPermission?.granted) {
+      requestMicPermission();
+    }
+  }, [cameraPermission, micPermission, requestCameraPermission, requestMicPermission]);
+
+  const hasPermission =
+    cameraPermission?.granted && micPermission?.granted;
 
   const handleCapture = async () => {
     if (!cameraRef.current) return;
     if (mode === "photo") {
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.7,
-        exif: false,
-      });
-      clearMedia();
-      addMedia({
-        uri: photo.uri,
-        type: "photo",
-        filename: `photo-${Date.now()}.jpg`,
-      });
-      navigation.navigate("ReportDetails");
+      try {
+        const photo = await cameraRef.current.takePictureAsync({
+          quality: 0.7,
+          exif: false,
+        });
+        if (photo) {
+          clearMedia();
+          addMedia({
+            uri: photo.uri,
+            type: "photo",
+            filename: `photo-${Date.now()}.jpg`,
+          });
+          navigation.navigate("ReportDetails");
+        }
+      } catch (error) {
+        console.error("Failed to take photo:", error);
+      }
       return;
     }
 
+    // Video mode
     if (isRecording) {
       cameraRef.current.stopRecording();
       return;
@@ -51,21 +69,25 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
     try {
       const video = await cameraRef.current.recordAsync({
         maxDuration: 45,
-        quality: Camera.Constants.VideoQuality["480p"],
       });
-      clearMedia();
-      addMedia({
-        uri: video.uri,
-        type: "video",
-        filename: `video-${Date.now()}.mp4`,
-      });
-      navigation.navigate("ReportDetails");
+      if (video) {
+        clearMedia();
+        addMedia({
+          uri: video.uri,
+          type: "video",
+          filename: `video-${Date.now()}.mp4`,
+        });
+        navigation.navigate("ReportDetails");
+      }
+    } catch (error) {
+      console.error("Failed to record video:", error);
     } finally {
       setIsRecording(false);
     }
   };
 
-  if (hasPermission === null) {
+  // Still loading permissions
+  if (!cameraPermission || !micPermission) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator />
@@ -73,19 +95,34 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
     );
   }
 
+  // Permissions not granted
   if (!hasPermission) {
     return (
       <View style={styles.centered}>
         <Text style={styles.text}>
-          Camera permission is required to capture evidence.
+          Camera and microphone permissions are required to capture evidence.
         </Text>
+        <Pressable
+          style={styles.permissionButton}
+          onPress={() => {
+            requestCameraPermission();
+            requestMicPermission();
+          }}
+        >
+          <Text style={styles.permissionButtonText}>Grant Permissions</Text>
+        </Pressable>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Camera style={styles.camera} type={CameraType.back} ref={cameraRef} />
+      <CameraView
+        style={styles.camera}
+        facing="back"
+        mode={mode === "video" ? "video" : "picture"}
+        ref={cameraRef}
+      />
       <View style={styles.controls}>
         <View style={styles.modeRow}>
           <Pressable
@@ -198,5 +235,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: typography.sizeMd,
     lineHeight: typography.lineHeightMd,
+  },
+  permissionButton: {
+    marginTop: spacing.space4,
+    backgroundColor: semantic.actionPrimary,
+    paddingVertical: spacing.space3,
+    paddingHorizontal: spacing.space5,
+    borderRadius: radii.md,
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  permissionButtonText: {
+    color: semantic.textPrimaryDark,
+    fontWeight: "600",
+    fontSize: typography.sizeMd,
+    lineHeight: typography.lineHeightMd,
+    textAlign: "center",
   },
 });

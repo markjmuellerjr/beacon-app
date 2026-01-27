@@ -3,9 +3,28 @@
     "name": "Beacon",
     "slug": "beacon",
     "version": "0.1.0",
+    "scheme": "beacon",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Beacon to access your camera to capture evidence.",
+          "microphonePermission": "Allow Beacon to access your microphone to record video with audio.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Beacon to use your location for incident mapping."
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -13,7 +32,8 @@
         "NSMicrophoneUsageDescription": "Record audio with video evidence.",
         "NSPhotoLibraryUsageDescription": "Select media to attach to a report.",
         "NSLocationWhenInUseUsageDescription": "Approximate location for incident mapping."
-      }
+      },
+      "bundleIdentifier": "com.markjmuellerjr.beacon"
     },
     "android": {
       "adaptiveIcon": {
@@ -28,11 +48,12 @@
         "RECORD_AUDIO",
         "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO"
-      ]
+      ],
+      "package": "com.markjmuellerjr.beacon"
     },
-    "plugins": ["react-native-maps"],
     "extra": {
-      "apiBaseUrl": "https://api.beacon.example"
+      "supabaseUrl": "https://fedybgcmtavarynpawsn.supabase.co",
+      "supabasePublishableKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlZHliZ2NtdGF2YXJ5bnBhd3NuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0MjY5MDcsImV4cCI6MjA4NTAwMjkwN30.1Pis6v4Cr_HYtrc0wjFziNSohmtO5HQr6de-g2JE94w"
     }
   }
 }

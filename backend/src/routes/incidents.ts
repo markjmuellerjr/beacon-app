@@ -116,23 +116,26 @@ incidentsRouter.post("/", requireSession, async (req, res, next) => {
       mediaCount: parsed.media.length,
     });
 
-    const result = await db.query(
-      `INSERT INTO public_incidents
-        (category, summary, public_lat, public_lng, cell_id, grid_size_m, status, abuse_score)
-       VALUES ($1, $2, $3, $4, $5, $6, 'active', $7)
-       RETURNING id`,
-      [
-        parsed.category,
-        parsed.summary,
-        parsed.publicLat,
-        parsed.publicLng,
-        parsed.cellId,
-        parsed.gridSizeM,
-        abuseScore,
-      ]
-    );
+    const { data: incident, error: insertError } = await db
+      .from("public_incidents")
+      .insert({
+        category: parsed.category,
+        summary: parsed.summary,
+        public_lat: parsed.publicLat,
+        public_lng: parsed.publicLng,
+        cell_id: parsed.cellId,
+        grid_size_m: parsed.gridSizeM,
+        status: "active",
+        abuse_score: abuseScore,
+      })
+      .select("id")
+      .single();
 
-    const incidentId = result.rows[0]?.id as string;
+    if (insertError || !incident) {
+      throw insertError ?? new Error("Failed to create incident.");
+    }
+
+    const incidentId = incident.id as string;
     const uploadTargets = buildUploadTargets(incidentId, parsed.media);
 
     res.status(201).json({ incidentId, uploadTargets });
@@ -146,44 +149,30 @@ incidentsRouter.post("/:id/complete", requireSession, async (req, res, next) => 
     const incidentId = req.params.id;
     const parsed = completeIncidentSchema.parse(req.body);
 
-    await db.query(
-      `INSERT INTO private_bundles
-        (incident_id, manifest_object_key, manifest_nonce, manifest_sha256, media)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (incident_id) DO UPDATE SET
-         manifest_object_key = EXCLUDED.manifest_object_key,
-         manifest_nonce = EXCLUDED.manifest_nonce,
-         manifest_sha256 = EXCLUDED.manifest_sha256,
-         media = EXCLUDED.media`,
-      [
-        incidentId,
-        parsed.manifestObjectKey,
-        parsed.manifestNonceB64,
-        parsed.manifestSha256,
-        parsed.media,
-      ]
+    const { error: bundleError } = await db.from("private_bundles").upsert(
+      {
+        incident_id: incidentId,
+        manifest_object_key: parsed.manifestObjectKey,
+        manifest_nonce: parsed.manifestNonceB64,
+        manifest_sha256: parsed.manifestSha256,
+        media: parsed.media,
+      },
+      { onConflict: "incident_id" }
     );
+    if (bundleError) {
+      throw bundleError;
+    }
 
     if (parsed.keyEnvelopes?.length) {
-      const values = parsed.keyEnvelopes
-        .map(
-          (item, index) =>
-            `($1, $${index * 2 + 2}, $${index * 2 + 3})`
-        )
-        .join(",");
-      const params = [
-        incidentId,
-        ...parsed.keyEnvelopes.flatMap((item) => [
-          item.partnerId,
-          item.wrappedKeyB64,
-        ]),
-      ];
-
-      await db.query(
-        `INSERT INTO key_envelopes (incident_id, partner_id, wrapped_key)
-         VALUES ${values}`,
-        params
-      );
+      const rows = parsed.keyEnvelopes.map((item) => ({
+        incident_id: incidentId,
+        partner_id: item.partnerId,
+        wrapped_key: item.wrappedKeyB64,
+      }));
+      const { error: envelopeError } = await db.from("key_envelopes").insert(rows);
+      if (envelopeError) {
+        throw envelopeError;
+      }
     }
 
     res.json({ status: "ok" });
@@ -204,44 +193,39 @@ incidentsRouter.get("/", async (req, res, next) => {
     const parsedQuery = querySchema.parse(req.query);
     const { id, cellIds, category, since, limit = "100" } = parsedQuery;
 
-    const clauses: string[] = ["status = 'active'"];
-    const params: Array<string | string[]> = [];
-    let idx = 1;
+    const safeLimit = Math.min(Number(limit) || 100, 200);
+
+    let query = db
+      .from("public_incidents")
+      .select(
+        "id, created_at, category, summary, public_lat, public_lng, cell_id, grid_size_m"
+      )
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(safeLimit);
 
     if (id) {
-      clauses.push(`id = $${idx++}`);
-      params.push(id);
+      query = query.eq("id", id);
     }
     if (cellIds) {
-      clauses.push(`cell_id = ANY($${idx++})`);
-      params.push(cellIds.split(","));
+      query = query.in("cell_id", cellIds.split(","));
     }
     if (category) {
-      clauses.push(`category = $${idx++}`);
-      params.push(category);
+      query = query.eq("category", category);
     }
     if (since) {
-      clauses.push(`created_at >= $${idx++}`);
-      params.push(since);
+      query = query.gte("created_at", since);
     }
 
-    const safeLimit = Math.min(Number(limit) || 100, 200);
-    clauses.push(`true`);
-
-    const query = `
-      SELECT id, created_at, category, summary, public_lat, public_lng, cell_id, grid_size_m
-      FROM public_incidents
-      WHERE ${clauses.join(" AND ")}
-      ORDER BY created_at DESC
-      LIMIT $${idx}
-    `;
-
-    const result = await db.query(query, [...params, safeLimit]);
+    const { data: incidents, error: listError } = await query;
+    if (listError) {
+      throw listError;
+    }
     res.set(
       "Cache-Control",
       "public, max-age=30, stale-while-revalidate=60"
     );
-    res.json({ incidents: result.rows });
+    res.json({ incidents: incidents ?? [] });
   } catch (err) {
     next(err);
   }

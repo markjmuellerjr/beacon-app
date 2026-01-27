@@ -1,9 +1,12 @@
-import { Pool } from "pg";
+import { createClient } from "@supabase/supabase-js";
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error("SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required.");
+}
+
+export const db = createClient(supabaseUrl, supabaseKey, {
+  auth: { persistSession: false },
 });
-
-export const db = {
-  query: (text: string, params?: unknown[]) => pool.query(text, params),
-};

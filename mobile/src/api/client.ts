@@ -1,26 +1,7 @@
-import Constants from "expo-constants";
-import {
-  clearSessionToken,
-  getOrCreateDeviceId,
-  getSessionIssuedAt,
-  getSessionToken,
-  isSessionStale,
-  setSessionToken,
-} from "../lib/storage/secureStore";
+import { supabase } from "../lib/supabase";
 
-const DEFAULT_BASE_URL = "https://api.beacon.example";
-const apiBaseUrl =
-  process.env.EXPO_PUBLIC_API_BASE_URL ??
-  Constants.expoConfig?.extra?.apiBaseUrl ??
-  DEFAULT_BASE_URL;
-
-function assertHttps(url: string) {
-  if (url.startsWith("https://")) return;
-  if (__DEV__ && url.startsWith("http://")) return;
-  throw new Error("Insecure transport blocked: HTTPS is required.");
-}
-
-assertHttps(apiBaseUrl);
+// Storage bucket for encrypted incident data
+const INCIDENTS_BUCKET = "incidents";
 
 type PublicIncidentPayload = {
   category: string;
@@ -47,22 +28,45 @@ export type CreateIncidentResponse = {
   }>;
 };
 
+/**
+ * Create a new incident in the public_incidents table
+ * and generate signed upload URLs for encrypted media
+ */
 export async function createIncident(
   payload: PublicIncidentPayload,
-  deviceId: string
+  _deviceId: string // kept for API compatibility, not used with direct Supabase
 ): Promise<CreateIncidentResponse> {
-  const headers = await getAuthHeaders(deviceId);
-  const response = await fetchJson(`${apiBaseUrl}/incidents`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    body: JSON.stringify(payload),
-  });
-  return response as CreateIncidentResponse;
+  // Insert the public incident record
+  const { data: incident, error: insertError } = await supabase
+    .from("public_incidents")
+    .insert({
+      category: payload.category,
+      summary: payload.summary,
+      public_lat: payload.publicLat,
+      public_lng: payload.publicLng,
+      cell_id: payload.cellId,
+      grid_size_m: payload.gridSizeM,
+      status: "active",
+      abuse_score: 0,
+    })
+    .select("id")
+    .single();
+
+  if (insertError || !incident) {
+    throw new Error(insertError?.message ?? "Failed to create incident.");
+  }
+
+  const incidentId = incident.id as string;
+
+  // Generate signed upload URLs for manifest and media
+  const uploadTargets = await buildUploadTargets(incidentId, payload.media);
+
+  return { incidentId, uploadTargets };
 }
 
+/**
+ * Complete an incident by storing private bundle metadata
+ */
 export async function completeIncident(
   incidentId: string,
   payload: {
@@ -83,23 +87,45 @@ export async function completeIncident(
       wrappedKeyB64: string;
     }>;
   },
-  deviceId: string
+  _deviceId: string // kept for API compatibility
 ) {
-  const headers = await getAuthHeaders(deviceId);
-  const response = await fetchJson(
-    `${apiBaseUrl}/incidents/${incidentId}/complete`,
+  // Upsert private bundle record
+  const { error: bundleError } = await supabase.from("private_bundles").upsert(
     {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...headers,
-      },
-      body: JSON.stringify(payload),
-    }
+      incident_id: incidentId,
+      manifest_object_key: payload.manifestObjectKey,
+      manifest_nonce: payload.manifestNonceB64,
+      manifest_sha256: payload.manifestSha256,
+      media: payload.media,
+    },
+    { onConflict: "incident_id" }
   );
-  return response;
+
+  if (bundleError) {
+    throw new Error(bundleError.message);
+  }
+
+  // Insert key envelopes if provided
+  if (payload.keyEnvelopes?.length) {
+    const rows = payload.keyEnvelopes.map((item) => ({
+      incident_id: incidentId,
+      partner_id: item.partnerId,
+      wrapped_key: item.wrappedKeyB64,
+    }));
+    const { error: envelopeError } = await supabase
+      .from("key_envelopes")
+      .insert(rows);
+    if (envelopeError) {
+      throw new Error(envelopeError.message);
+    }
+  }
+
+  return { status: "ok" };
 }
 
+/**
+ * Fetch public incidents with optional filters
+ */
 export async function fetchIncidents(params?: {
   id?: string;
   cellIds?: string[];
@@ -107,50 +133,64 @@ export async function fetchIncidents(params?: {
   since?: string;
   limit?: number;
 }) {
-  const query = new URLSearchParams();
-  if (params?.id) query.set("id", params.id);
-  if (params?.cellIds?.length) {
-    query.set("cellIds", params.cellIds.join(","));
-  }
-  if (params?.category) query.set("category", params.category);
-  if (params?.since) query.set("since", params.since);
-  if (params?.limit) query.set("limit", `${params.limit}`);
+  const limit = Math.min(params?.limit ?? 100, 200);
 
-  const response = await fetchJson(
-    `${apiBaseUrl}/incidents?${query.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    },
-    { idempotent: true }
-  );
-  return response;
+  let query = supabase
+    .from("public_incidents")
+    .select("id, created_at, category, summary, public_lat, public_lng, cell_id")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (params?.id) {
+    query = query.eq("id", params.id);
+  }
+
+  if (params?.cellIds?.length) {
+    query = query.in("cell_id", params.cellIds);
+  }
+
+  if (params?.category) {
+    query = query.eq("category", params.category);
+  }
+
+  if (params?.since) {
+    query = query.gte("created_at", params.since);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return { incidents: data ?? [] };
 }
 
+/**
+ * Upload encrypted data to Supabase Storage using a signed URL
+ */
 export async function uploadToSignedUrl(
   uploadUrl: string,
   data: Uint8Array,
   contentType = "application/octet-stream"
 ) {
-  assertHttps(uploadUrl);
-  const response = await fetchWithRetry(
-    uploadUrl,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": contentType,
-      },
-      body: data.buffer,
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": contentType,
     },
-    { timeoutMs: 20000, retries: 1, idempotent: true }
-  );
+    body: data.buffer,
+  });
+
   if (!response.ok) {
     throw new Error(`Upload failed: ${response.status}`);
   }
 }
 
+/**
+ * Send a beacon alert (placeholder - can be expanded for push notifications)
+ */
 export async function sendBeaconAlert(
   payload: {
     radiusMiles: number;
@@ -160,130 +200,57 @@ export async function sendBeaconAlert(
     cellId: string;
     createdAt: string;
   },
-  deviceId: string
+  _deviceId: string
 ) {
-  const headers = await getAuthHeaders(deviceId);
-  const response = await fetchJson(`${apiBaseUrl}/alerts`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    body: JSON.stringify(payload),
+  // For now, alerts are local-only. 
+  // This can be expanded to use Supabase Edge Functions for push notifications
+  console.log("Beacon alert:", payload);
+  return { status: "queued" };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function buildUploadTargets(
+  incidentId: string,
+  media: Array<{ name: string }>
+) {
+  const targets: CreateIncidentResponse["uploadTargets"] = [];
+
+  // Manifest upload target
+  const manifestKey = `${incidentId}/incident.json.enc`;
+  const manifestUrl = await getSignedUploadUrl(manifestKey);
+  targets.push({
+    name: "incident.json",
+    type: "manifest",
+    objectKey: manifestKey,
+    uploadUrl: manifestUrl,
   });
-  return response;
-}
 
-type FetchOptions = {
-  timeoutMs?: number;
-  retries?: number;
-  idempotent?: boolean;
-};
-
-const DEFAULT_TIMEOUT_MS = 15000;
-const RETRY_STATUS = new Set([502, 503, 504]);
-
-async function fetchWithRetry(
-  url: string,
-  options: RequestInit,
-  config: FetchOptions = {}
-) {
-  const retries = config.retries ?? 0;
-  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const idempotent = config.idempotent ?? false;
-
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const response = await fetchWithTimeout(url, options, timeoutMs);
-      if (
-        attempt < retries &&
-        idempotent &&
-        RETRY_STATUS.has(response.status)
-      ) {
-        await backoff(attempt);
-        continue;
-      }
-      return response;
-    } catch (err) {
-      if (attempt >= retries || !idempotent) {
-        throw err;
-      }
-      await backoff(attempt);
-    }
-  }
-
-  throw new Error("Request failed after retries.");
-}
-
-async function fetchJson(
-  url: string,
-  options: RequestInit,
-  config: FetchOptions = {}
-) {
-  const response = await fetchWithRetry(url, options, config);
-  if (!response.ok) {
-    if (response.status === 401) {
-      await clearSessionToken();
-    }
-    throw new Error(`Request failed: ${response.status}`);
-  }
-  return response.json();
-}
-
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit,
-  timeoutMs: number
-) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, {
-      ...options,
-      signal: controller.signal,
+  // Media upload targets
+  for (const item of media) {
+    const objectKey = `${incidentId}/media/${item.name}.enc`;
+    const uploadUrl = await getSignedUploadUrl(objectKey);
+    targets.push({
+      name: item.name,
+      type: "media",
+      objectKey,
+      uploadUrl,
     });
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  return targets;
 }
 
-async function backoff(attempt: number) {
-  const base = 400;
-  const jitter = Math.random() * 200;
-  const delay = base * Math.pow(2, attempt) + jitter;
-  return new Promise((resolve) => setTimeout(resolve, delay));
-}
+async function getSignedUploadUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(INCIDENTS_BUCKET)
+    .createSignedUploadUrl(path);
 
-async function getAuthHeaders(deviceId?: string) {
-  const resolvedDeviceId = deviceId ?? (await getOrCreateDeviceId());
-  const token = await ensureSessionToken(resolvedDeviceId);
-  return {
-    "X-Device-Id": resolvedDeviceId,
-    Authorization: `Bearer ${token}`,
-  };
-}
+  if (error || !data) {
+    throw new Error(error?.message ?? "Failed to create upload URL.");
+  }
 
-async function ensureSessionToken(deviceId: string) {
-  const existing = await getSessionToken();
-  const issuedAt = await getSessionIssuedAt();
-  if (existing && !isSessionStale(issuedAt)) {
-    return existing;
-  }
-  const response = await fetchJson(
-    `${apiBaseUrl}/session`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Device-Id": deviceId,
-      },
-    },
-    { idempotent: false, retries: 0 }
-  );
-  const token = response?.token as string | undefined;
-  if (!token) {
-    throw new Error("Session initialization failed.");
-  }
-  await setSessionToken(token);
-  return token;
+  return data.signedUrl;
 }

@@ -1,3 +1,5 @@
+// Crypto polyfill MUST be first - provides getRandomValues for libsodium
+import "./src/lib/crypto/polyfill";
 import "react-native-gesture-handler";
 import React from "react";
 import { NavigationContainer } from "@react-navigation/native";

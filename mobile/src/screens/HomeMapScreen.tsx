@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Platform,
@@ -37,12 +37,8 @@ export default function HomeMapScreen({ navigation }: Props) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const { addMedia, clearMedia, resetDraft } = useReportDraft();
-  const [region, setRegion] = useState<{
-    latitude: number;
-    longitude: number;
-    latitudeDelta: number;
-    longitudeDelta: number;
-  } | null>(null);
+  const mapRef = useRef<MapView>(null);
+  const [hasLocationPermission, setHasLocationPermission] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -50,15 +46,20 @@ export default function HomeMapScreen({ navigation }: Props) {
       if (status !== "granted") {
         return;
       }
+      setHasLocationPermission(true);
       const current = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      setRegion({
-        latitude: current.coords.latitude,
-        longitude: current.coords.longitude,
-        latitudeDelta: 0.08,
-        longitudeDelta: 0.08,
-      });
+      // Animate map to user's current location
+      mapRef.current?.animateToRegion(
+        {
+          latitude: current.coords.latitude,
+          longitude: current.coords.longitude,
+          latitudeDelta: 0.08,
+          longitudeDelta: 0.08,
+        },
+        1000
+      );
     })();
   }, []);
 
@@ -159,18 +160,17 @@ export default function HomeMapScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <MapView
+        ref={mapRef}
         style={StyleSheet.absoluteFill}
-        showsUserLocation
+        showsUserLocation={hasLocationPermission}
         showsMyLocationButton
         customMapStyle={mapStyle}
-        initialRegion={
-          region ?? {
-            latitude: 37.7749,
-            longitude: -122.4194,
-            latitudeDelta: 0.08,
-            longitudeDelta: 0.08,
-          }
-        }
+        initialRegion={{
+          latitude: 37.7749,
+          longitude: -122.4194,
+          latitudeDelta: 0.08,
+          longitudeDelta: 0.08,
+        }}
       />
       <View style={[styles.actionBar, { backgroundColor: barBackground }]}>
         <BlurView
