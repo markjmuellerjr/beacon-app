@@ -5,7 +5,6 @@ import {
   useCameraPermissions,
   useMicrophonePermissions,
 } from "expo-camera";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/navigation";
 import { useReportDraft } from "../context/ReportDraftContext";
@@ -15,7 +14,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "ReportCapture">;
 
 export default function ReportCaptureScreen({ navigation, route }: Props) {
   const cameraRef = useRef<CameraView>(null);
-  const insets = useSafeAreaInsets();
   const { addMedia, clearMedia } = useReportDraft();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [micPermission, requestMicPermission] = useMicrophonePermissions();
@@ -24,15 +22,6 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
     route.params?.defaultMode ?? "video"
   );
   const [isRecording, setIsRecording] = useState(false);
-
-  const handleCancel = () => {
-    if (isRecording && cameraRef.current) {
-      // Stop recording and discard
-      cameraRef.current.stopRecording();
-      setIsRecording(false);
-    }
-    navigation.goBack();
-  };
 
   // Request permissions on first render if not granted
   React.useEffect(() => {
@@ -137,18 +126,6 @@ export default function ReportCaptureScreen({ navigation, route }: Props) {
           mode={mode === "video" ? "video" : "picture"}
           ref={cameraRef}
         />
-        {/* Cancel button overlay */}
-        <Pressable
-          style={[styles.cancelButton, { top: insets.top + spacing.space3 }]}
-          onPress={handleCancel}
-          hitSlop={8}
-          accessibilityLabel={isRecording ? "Cancel recording" : "Close camera"}
-          accessibilityRole="button"
-        >
-          <Text style={styles.cancelText}>
-            {isRecording ? "Cancel" : "✕"}
-          </Text>
-        </Pressable>
       </View>
       <View style={styles.controls}>
         {/* Large circular capture button */}
@@ -228,23 +205,6 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
-  },
-  cancelButton: {
-    position: "absolute",
-    left: spacing.space4,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    paddingVertical: spacing.space2,
-    paddingHorizontal: spacing.space3,
-    borderRadius: radii.pill,
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cancelText: {
-    color: "#FFFFFF",
-    fontSize: typography.sizeMd,
-    fontWeight: "600",
   },
   controls: {
     padding: spacing.space4,

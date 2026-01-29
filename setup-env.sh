@@ -62,6 +62,12 @@ if [ -f "mobile/.env" ]; then
     if ! grep -q '^EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=' mobile/.env; then
         echo -e "  ${YELLOW}⚠️  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing in mobile/.env${NC}"
     fi
+    if ! grep -q '^EXPO_PUBLIC_GA_MEASUREMENT_ID=' mobile/.env; then
+        echo -e "  ${YELLOW}⚠️  EXPO_PUBLIC_GA_MEASUREMENT_ID is missing in mobile/.env (optional)${NC}"
+    fi
+    if ! grep -q '^EXPO_PUBLIC_GA_API_SECRET=' mobile/.env; then
+        echo -e "  ${YELLOW}⚠️  EXPO_PUBLIC_GA_API_SECRET is missing in mobile/.env (optional)${NC}"
+    fi
 else
     cat > mobile/.env << 'EOF'
 # API Base URL
@@ -75,6 +81,18 @@ EXPO_PUBLIC_API_BASE_URL=http://localhost:4000
 # Use the same project URL and publishable key as the backend.
 EXPO_PUBLIC_SUPABASE_URL=https://fedybgcmtavarynpawsn.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_DEP74fclhc5KmbSsov58Bw_RrwMm34X
+
+# Google Analytics 4 Configuration (optional)
+# To get these values:
+# 1. Go to https://analytics.google.com/
+# 2. Select your property (or create one)
+# 3. Go to Admin > Data Streams
+# 4. Select your app stream (or create one)
+# 5. Copy the Measurement ID (format: G-XXXXXXXXXX)
+# 6. Click "Measurement Protocol API secrets" and create a new secret
+# 7. Copy the secret value
+# EXPO_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
+# EXPO_PUBLIC_GA_API_SECRET=your-api-secret-here
 EOF
     echo -e "  ${GREEN}✅ Created mobile/.env${NC}"
 fi
@@ -85,9 +103,17 @@ echo ""
 echo "Next steps:"
 echo "1. Edit backend/.env and update SUPABASE_PUBLISHABLE_KEY"
 echo "2. Edit mobile/.env if you need to change the API base URL"
-echo "3. Start the backend: cd backend && npm run dev"
-echo "4. Start the mobile app: cd mobile && npm run start"
+echo "3. (Optional) Add Google Analytics credentials to mobile/.env:"
+echo "   - EXPO_PUBLIC_GA_MEASUREMENT_ID"
+echo "   - EXPO_PUBLIC_GA_API_SECRET"
+echo "4. Start the backend: cd backend && npm run dev"
+echo "5. Start the mobile app: cd mobile && npm run start"
 echo ""
 echo "To get your Supabase publishable key:"
 echo "  Visit: https://supabase.com/dashboard/project/fedybgcmtavarynpawsn/settings/api"
 echo "  Copy the Project URL and Publishable key"
+echo ""
+echo "To get your Google Analytics credentials:"
+echo "  Visit: https://analytics.google.com/"
+echo "  Go to Admin > Data Streams > Your App Stream"
+echo "  Copy the Measurement ID and create an API Secret"

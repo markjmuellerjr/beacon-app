@@ -155,10 +155,6 @@ export default function IncidentPublicDetailScreen({ route }: Props) {
             Reported {new Date(incident.created_at).toLocaleString()}
           </Text>
         </View>
-        <View style={styles.infoRow}>
-          <Ionicons name="grid-outline" size={16} color={semantic.textMuted} />
-          <Text style={styles.infoText}>Area: {incident.cell_id}</Text>
-        </View>
       </View>
 
       <View style={styles.privacyNote}>

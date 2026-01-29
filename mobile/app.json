@@ -23,6 +23,13 @@
         {
           "locationWhenInUsePermission": "Allow Beacon to use your location for incident mapping."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#F2B705"
+        }
       ]
     ],
     "ios": {
@@ -31,7 +38,8 @@
         "NSCameraUsageDescription": "Capture evidence for incident reports.",
         "NSMicrophoneUsageDescription": "Record audio with video evidence.",
         "NSPhotoLibraryUsageDescription": "Select media to attach to a report.",
-        "NSLocationWhenInUseUsageDescription": "Approximate location for incident mapping."
+        "NSLocationWhenInUseUsageDescription": "Approximate location for incident mapping.",
+        "NSUserNotificationsUsageDescription": "Receive alerts about nearby incidents and community safety updates."
       },
       "bundleIdentifier": "com.markjmuellerjr.beacon"
     },

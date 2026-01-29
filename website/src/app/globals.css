@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Beacon Design System – same tokens as mobile app */
+:root {
+  --color-midnight-navy: #0F1F2E;
+  --color-paper-white: #F7F9FB;
+  --color-slate-ink: #2A2E33;
+  --color-beacon-gold: #F2B705;
+  --color-civic-teal: #1F6F78;
+  --color-text-muted: #6B7280;
+  --color-state-error: #B42318;
+
+  --surface-primary: var(--color-midnight-navy);
+  --surface-secondary: var(--color-paper-white);
+  --text-primary-dark: var(--color-slate-ink);
+  --text-primary-light: var(--color-paper-white);
+  --text-muted: var(--color-text-muted);
+  --action-primary: var(--color-beacon-gold);
+  --action-secondary: var(--color-civic-teal);
+  --state-success: var(--color-civic-teal);
+  --state-warning: var(--color-beacon-gold);
+  --state-error: var(--color-state-error);
+
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-xxl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --background: var(--surface-primary);
+  --foreground: var(--text-primary-light);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-midnight-navy: #0F1F2E;
+  --color-paper-white: #F7F9FB;
+  --color-slate-ink: #2A2E33;
+  --color-beacon-gold: #F2B705;
+  --color-civic-teal: #1F6F78;
+  --color-text-muted: #6B7280;
+  --color-state-error: #B42318;
+}
+
+body {
+  background: var(--surface-primary);
+  color: var(--text-primary-light);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+}

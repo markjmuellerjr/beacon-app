@@ -357,13 +357,23 @@ export async function updateIncidentPublicMedia(
   incidentId: string,
   publicMedia: Array<{ url: string; type: "photo" | "video"; thumbnailUrl?: string }>
 ) {
-  const { error } = await supabase
+  console.log("[updateIncidentPublicMedia] Updating incident:", incidentId, "with media:", JSON.stringify(publicMedia));
+  
+  const { data, error, count } = await supabase
     .from("public_incidents")
     .update({ public_media: publicMedia })
-    .eq("id", incidentId);
+    .eq("id", incidentId)
+    .select("id, public_media");
 
   if (error) {
+    console.error("[updateIncidentPublicMedia] Error:", error);
     throw new Error(error.message);
+  }
+
+  console.log("[updateIncidentPublicMedia] Update result:", JSON.stringify(data), "count:", count);
+  
+  if (!data || data.length === 0) {
+    console.warn("[updateIncidentPublicMedia] No rows updated - incident may not exist or be inactive");
   }
 }
 

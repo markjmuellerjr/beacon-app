@@ -5,6 +5,7 @@ import morgan from "morgan";
 import { ZodError } from "zod";
 import { incidentsRouter } from "./routes/incidents.js";
 import { alertsRouter } from "./routes/alerts.js";
+import { pressRouter } from "./routes/press.js";
 import { rateLimiter } from "./lib/rateLimit.js";
 import { sessionRouter } from "./routes/session.js";
 import { enforceHttps } from "./lib/enforceHttps.js";
@@ -33,6 +34,7 @@ export function createApp() {
   app.use("/session", sessionRouter);
   app.use("/incidents", incidentsRouter);
   app.use("/alerts", alertsRouter);
+  app.use("/press", pressRouter);
 
   app.use(
     (

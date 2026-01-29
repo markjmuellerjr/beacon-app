@@ -284,12 +284,11 @@ export default function ReportLocationScreen({ navigation }: Props) {
         )}
       </View>
 
-      <View style={styles.meta}>
-        <Text style={styles.metaText}>Area: {publicLocation.cellId}</Text>
-        {intersection && (
+      {intersection && (
+        <View style={styles.meta}>
           <Text style={styles.metaText}>Near: {intersection}</Text>
-        )}
-      </View>
+        </View>
+      )}
 
       <Pressable
         style={[styles.button, isCreatingBeacon && styles.buttonDisabled]}

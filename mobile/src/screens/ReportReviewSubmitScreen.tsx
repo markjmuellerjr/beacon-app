@@ -497,7 +497,13 @@ export default function ReportReviewSubmitScreen({ navigation }: Props) {
         }
 
         if (publicMediaItems.length > 0) {
-          await updateIncidentPublicMedia(createResponse.incidentId, publicMediaItems);
+          try {
+            await updateIncidentPublicMedia(createResponse.incidentId, publicMediaItems);
+            console.log("Successfully updated public_media for incident:", createResponse.incidentId);
+          } catch (updateErr) {
+            console.error("Failed to update incident with public media URLs:", updateErr);
+            // Don't fail the entire submission - private bundle is already saved
+          }
         }
       }
 
