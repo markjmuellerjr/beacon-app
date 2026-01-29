@@ -34,6 +34,7 @@
     ],
     "ios": {
       "supportsTablet": true,
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSCameraUsageDescription": "Capture evidence for incident reports.",
         "NSMicrophoneUsageDescription": "Record audio with video evidence.",
@@ -61,7 +62,10 @@
     },
     "extra": {
       "supabaseUrl": "https://fedybgcmtavarynpawsn.supabase.co",
-      "supabasePublishableKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlZHliZ2NtdGF2YXJ5bnBhd3NuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0MjY5MDcsImV4cCI6MjA4NTAwMjkwN30.1Pis6v4Cr_HYtrc0wjFziNSohmtO5HQr6de-g2JE94w"
+      "supabasePublishableKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlZHliZ2NtdGF2YXJ5bnBhd3NuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0MjY5MDcsImV4cCI6MjA4NTAwMjkwN30.1Pis6v4Cr_HYtrc0wjFziNSohmtO5HQr6de-g2JE94w",
+      "eas": {
+        "projectId": "1735e410-ef3f-49bc-aadc-95ab5fbec5a4"
+      }
     }
   }
 }

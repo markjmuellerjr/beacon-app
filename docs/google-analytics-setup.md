@@ -1,23 +1,57 @@
 # Google Analytics Setup
 
-This app uses Google Analytics 4 (GA4) via the Measurement Protocol API to track user events and screen views.
+This app uses Google Analytics 4 (GA4) for the mobile app (Measurement Protocol API) and the website (gtag.js).
+
+## Website (Beacon marketing site)
+
+The Beacon website (`website/`) uses GA4 with measurement ID **G-HZBENTZBDJ**.
+
+- **Component**: `website/src/components/GoogleAnalytics.tsx` – loads gtag.js and sends page views on load and on client-side route changes.
+- **Layout**: The component is included in `website/src/app/layout.tsx` so every page is tracked.
+- **Override**: Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` in the website’s environment to use a different measurement ID (e.g. per environment).
+
+To verify: open the site, then check **Google Analytics → Reports → Realtime** for active users and page views.
+
+---
+
+## Mobile app (iOS)
+
+The mobile app uses GA4 via the Measurement Protocol API to track user events and screen views.
+
+## GoogleService-Info.plist (iOS)
+
+The app includes `GoogleService-Info.plist` from your Firebase/Google project and Expo is configured to use it for iOS builds.
+
+- **Location**: `mobile/GoogleService-Info.plist`
+- **Config**: `app.json` → `expo.ios.googleServicesFile` → `"./GoogleService-Info.plist"`
+
+The plist links the app to your Firebase project (`beacon-7dec1`). The **Measurement ID** (G-XXXXXXXXXX) is **not** stored in the plist; you get it from Firebase or GA4 (see below). If you replace the plist (e.g. from a new Firebase app), update this file and ensure the path in `app.json` stays correct.
+
+If your plist has `IS_ANALYTICS_ENABLED` set to `false`, enable **Google Analytics** for the app in [Firebase Console](https://console.firebase.google.com/) → Project settings → Your apps → your iOS app, so that a GA4 data stream and Measurement ID exist.
 
 ## Setup Instructions
 
-### 1. Create a Google Analytics Property
+### 1. Create a Google Analytics Property (or use Firebase)
 
-1. Go to [Google Analytics](https://analytics.google.com/)
-2. Create a new property or select an existing one
-3. Set up a Data Stream for your mobile app:
-   - Go to **Admin** > **Data Streams**
-   - Click **Add stream** > **iOS app** or **Android app**
-   - Enter your app details
-   - Click **Create stream**
+If you use **Firebase** (e.g. you have `GoogleService-Info.plist`):
+
+1. Open [Firebase Console](https://console.firebase.google.com/) → your project (**beacon-7dec1**).
+2. Go to **Project settings** (gear) → **Your apps** → select your iOS app.
+3. Under **Google Analytics**, you’ll see **Measurement ID** (format: `G-XXXXXXXXXX`). Use that.
+4. If Analytics isn’t linked yet, use **Link to Google Analytics** and create or select a GA4 property, then add an **iOS** data stream. The Measurement ID appears in the stream settings.
+
+If you use **GA4 only** (no Firebase):
+
+1. Go to [Google Analytics](https://analytics.google.com/) → **Admin** → **Data Streams**.
+2. Add an **iOS app** stream (or use an existing one).
+3. The **Measurement ID** is shown in the stream details.
 
 ### 2. Get Your Measurement ID
 
-1. In your Data Stream settings, you'll see a **Measurement ID** (format: `G-XXXXXXXXXX`)
-2. Copy this value
+- **From Firebase**: Project settings → Your app → Google Analytics → Measurement ID.
+- **From GA4**: Admin → Data Streams → your iOS app stream → Measurement ID (`G-XXXXXXXXXX`).
+
+Copy this value; you’ll add it to `mobile/.env` below.
 
 ### 3. Create an API Secret
 
@@ -32,7 +66,7 @@ Add the following to your `mobile/.env` file:
 
 ```env
 EXPO_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
-EXPO_PUBLIC_GA_API_SECRET=your-api-secret-here
+EXPO_PUBLIC_GA_API_SECRET=V4p6_mhPSHCs4pi2L7vj0g
 ```
 
 You can also run the setup script which will create a template:

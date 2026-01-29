@@ -4,6 +4,7 @@ import "./globals.css";
 import { BuyMeACoffeeWidget } from "@/components/BuyMeACoffeeWidget";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
+        <GoogleAnalytics />
         <Header />
         <main className="min-h-[calc(100vh-8rem)]">{children}</main>
         <Footer />
