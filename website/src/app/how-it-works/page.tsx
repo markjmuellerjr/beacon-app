@@ -89,6 +89,26 @@ export default function HowItWorksPage() {
           control.
         </p>
 
+        {/* TestFlight CTA - Top */}
+        <div className="mt-8 flex justify-center sm:justify-start">
+          <a
+            href="https://testflight.apple.com/join/kDA1Dm96"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-3 rounded-2xl border border-[#0D84FF]/30 bg-gradient-to-r from-[#0D84FF]/10 to-[#0D84FF]/5 px-6 py-4 transition-all hover:border-[#0D84FF]/50 hover:from-[#0D84FF]/20 hover:to-[#0D84FF]/10 focus:outline-none focus:ring-2 focus:ring-[#0D84FF] focus:ring-offset-2 focus:ring-offset-[var(--surface-primary)]"
+          >
+            <img
+              src="/testflight-icon.png"
+              alt="TestFlight"
+              className="h-10 w-10"
+            />
+            <div className="text-left">
+              <span className="block text-sm text-[#0D84FF]">Download Beta on</span>
+              <span className="block text-lg font-semibold text-[var(--text-primary-light)]">TestFlight</span>
+            </div>
+          </a>
+        </div>
+
         <ol className="mt-12 space-y-16">
           {steps.map((step, index) => {
             const StepScreen = step.Screen;
@@ -144,6 +164,32 @@ export default function HowItWorksPage() {
             “checkpoint”, summary “Vehicle stop at Main & 5th”) to show what the
             app looks like. No real user data is displayed.
           </p>
+        </div>
+
+        {/* TestFlight CTA - Bottom */}
+        <div className="mt-12 flex flex-col items-center text-center">
+          <h3 className="text-xl font-bold text-[var(--text-primary-light)]">
+            Ready to try Beacon?
+          </h3>
+          <p className="mt-2 text-[var(--text-muted)]">
+            Download the beta and start reporting or viewing incidents—no account required.
+          </p>
+          <a
+            href="https://testflight.apple.com/join/kDA1Dm96"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-[#0D84FF]/30 bg-gradient-to-r from-[#0D84FF]/10 to-[#0D84FF]/5 px-6 py-4 transition-all hover:border-[#0D84FF]/50 hover:from-[#0D84FF]/20 hover:to-[#0D84FF]/10 focus:outline-none focus:ring-2 focus:ring-[#0D84FF] focus:ring-offset-2 focus:ring-offset-[var(--surface-primary)]"
+          >
+            <img
+              src="/testflight-icon.png"
+              alt="TestFlight"
+              className="h-10 w-10"
+            />
+            <div className="text-left">
+              <span className="block text-sm text-[#0D84FF]">Download Beta on</span>
+              <span className="block text-lg font-semibold text-[var(--text-primary-light)]">TestFlight</span>
+            </div>
+          </a>
         </div>
       </div>
     </div>
